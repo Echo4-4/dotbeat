@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/motion.css">
+<style>/* shown only if css/ fails to load */body{background:#0B0B0D;color:#F5F5F7;font-family:system-ui,sans-serif;margin:0}.sr{position:absolute;left:-9999px}</style>
 </head>
 <body>
 <a class="sr" href="#main">Skip to content</a>
@@ -34,6 +35,9 @@
 <script src="js/pages/account.js"></script>
 <script src="js/pages/engage.js"></script>
 <script src="js/pages/utility.js"></script>
-<script>DB.start();</script>
+<script>
+  if (window.DB && DB.start) DB.start();
+  else document.getElementById("boot").innerHTML = '<div style="max-width:420px;padding:24px;text-align:center;line-height:1.5"><h2 style="margin:0 0 8px">DotBeat couldn\'t load its files</h2><p style="color:#8D8D97">The <b>css</b> and <b>js</b> folders must sit next to index.html. On a phone, open <b>dotbeat-standalone.html</b> instead: it\'s a single file that works on its own.</p></div>';
+</script>
 </body>
 </html>
