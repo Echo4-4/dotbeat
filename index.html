@@ -1,4 +1,39 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DotBeat</title><link rel="icon" href="logo.png">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0D">
+<meta name="description" content="DotBeat — music streaming for every moment.">
+<title>DotBeat</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body><div id="stage"><div id="app"></div></div><script src="app.js"></script></body></html>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/motion.css">
+</head>
+<body>
+<a class="sr" href="#main">Skip to content</a>
+<div id="boot" role="status" aria-label="Loading DotBeat"><div style="display:flex;flex-direction:column;align-items:center"><div class="vinyl"></div><div class="wl" aria-hidden="true" style="margin-top:14px"><i></i><i></i><i></i><i></i><i></i><i></i></div><p>DotBeat</p></div></div>
+<div id="app"></div>
+<noscript><p style="padding:40px;color:#fff">DotBeat needs JavaScript enabled.</p></noscript>
+<!-- Plain scripts (not modules) so the app also runs when index.html is opened straight from disk. -->
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/player.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pages/_ui.js"></script>
+<script src="js/pages/auth.js"></script>
+<script src="js/pages/discover.js"></script>
+<script src="js/pages/playback.js"></script>
+<script src="js/pages/library.js"></script>
+<script src="js/pages/creator.js"></script>
+<script src="js/pages/social.js"></script>
+<script src="js/pages/account.js"></script>
+<script src="js/pages/engage.js"></script>
+<script src="js/pages/utility.js"></script>
+<script>DB.start();</script>
+</body>
+</html>
