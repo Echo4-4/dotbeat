@@ -1,7 +1,5 @@
-/* DotBeat demo data.
-   Loaded directly by index.html (so the app also works when opened from disk),
-   and parsed by server.py to answer GET /api/data. Keep it valid JSON between
-   the two markers below. */
+/* DotBeat demo data, loaded directly by index.html with a <script> tag so the
+   app runs by just opening the page: no server needed. */
 window.DOTBEAT_DATA = /*DATA-START*/{
   "user": { "id": "jordan", "name": "Jordan Hale", "handle": "jordanhale", "email": "jordan.hale@email.com", "city": "Lagos", "bio": "Synth-soul & Afro-fusion head. Playlists for late drives.", "color": "#2ad49a", "c1": "#0b3b30", "plan": "premium", "followers": 248, "following": 131, "hours": 1940, "streak": 38, "minutes": 48920 },
 

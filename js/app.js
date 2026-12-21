@@ -375,9 +375,9 @@
   addEventListener("online", () => { document.body.classList.remove("is-offline"); DB.toast("Back online"); if (DB.cur && DB.cur.path === "offline") DB.go("#/home"); });
 
   /* ---------- Boot ----------
-     The original app waited on fetch("/api/data") with no fallback, so opening
-     index.html straight from disk (file://) rendered nothing. Now the data is
-     bundled in js/data.js and the API is only used to refresh it when served. */
+     The original app waited on fetch("/api/data") from a Python server with no
+     fallback, so opening index.html directly rendered nothing. The data is now
+     bundled in js/data.js and loaded with a <script> tag: no server needed. */
   function boot(data) {
     DB.init(data);
     DB.load();
@@ -396,13 +396,8 @@
     /* motion prefs are needed for the loader before data arrives */
     try { const raw = JSON.parse(localStorage.getItem("dotbeat.state.v1") || "null"); DB.S.motion = raw && raw.motion; DB.S.settings = { ...DB.S.settings, ...((raw && raw.settings) || {}) }; } catch (e) {}
     DB.applyMotion(); DB.applyTheme();
-    const local = window.DOTBEAT_DATA;
-    if (location.protocol.startsWith("http")) {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500);
-      const valid = (d) => d && Array.isArray(d.albums) && Array.isArray(d.tracks) && d.tracks[0] && typeof d.tracks[0] === "object" && !Array.isArray(d.tracks[0]);
-      let booted = false; const once = (d) => { if (booted) return; booted = true; boot(d); };
-      fetch("api/data", { signal: ctl.signal }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => once(valid(d) ? d : local)).catch(() => once(local));
-    } else boot(local);
+    if (!window.DOTBEAT_DATA) throw new Error("js/data.js didn't load. Check that the js folder sits next to index.html.");
+    boot(window.DOTBEAT_DATA);
   };
   window.addEventListener("error", (e) => { if (!DB.D) { const app = DB.$("#app"); if (app && !app.innerHTML) app.innerHTML = `<div class="empty" style="height:100vh">${ic("info", 40)}<h2>DotBeat couldn't start</h2><p class="mist">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Reload</button></div>`; } });
 })();

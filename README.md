@@ -4,41 +4,34 @@ Music streaming web app: vanilla JavaScript single-page app, no build step.
 
 ## Run it
 
-```bash
-python server.py          # http://localhost:8000
-```
+No server, no install, no build step. Just open `index.html` in a browser (double-click it).
 
-…or just open `index.html` in a browser. It works from `file://` too.
+It also works from any static host (GitHub Pages, Netlify, Vercel) or VS Code's Live Server.
+Upload the folder as it is.
 
 ## Why the index page used to be blank
 
 Two things combined:
 
-1. `server.py` served files from a `static/` folder, but in this repo `index.html` lives at the top
-   level, so `python server.py` returned 404 for the page itself. The server now serves the repo folder.
-2. The old `app.js` drew nothing until this line finished:
+1. The old `app.js` drew nothing until this line finished:
 
-```js
-fetch("/api/data").then(r => r.json()).then(d => { D = d; draw(); ... })
-```
+   ```js
+   fetch("/api/data").then(r => r.json()).then(d => { D = d; draw(); ... })
+   ```
 
-   There was no fallback and no `.catch()`. When `index.html` was opened directly from disk (or the
-Python server wasn't running), the browser refused the request (`Fetch API cannot load
-file:///api/data. URL scheme "file" is not supported`). The promise rejected silently and `#app` stayed
-   empty, so the page was black.
+   That data only existed if `python server.py` was running. Opening `index.html` directly made the
+   browser refuse the request (`Fetch API cannot load file:///api/data. URL scheme "file" is not
+   supported`). There was no `.catch()`, so the promise failed silently and `#app` stayed empty.
+2. Even with the server running, `server.py` served a `static/` folder that doesn't exist in this repo,
+   so the page itself returned 404.
 
-The fix:
-
-* The catalogue now lives in `js/data.js` and loads with a normal `<script>` tag, so the app always has data.
-* `server.py` serves `/api/data` by reading the same `data.js`, so there's one source of truth.
-* At startup the app *tries* `/api/data` when served over http, validates it, and falls back to the bundled
-  data on any error or timeout.
-* If something still fails during startup, an error screen with a Reload button is shown instead of a blank page.
+The fix removes the server completely. All the app's data lives in `js/data.js` and loads with a normal
+`<script>` tag, so the page always has what it needs. If startup ever fails, an error screen with a
+Reload button is shown instead of a blank page.
 
 ## Project layout
 
 ```
-server.py                 dev server + /api/data
 index.html                loads the scripts below in order
 logo.png
 css/
