@@ -21,7 +21,7 @@
         : `${U.viz(56)}<p style="color:#ffffffb0;font-size:13px">${t.bpm} BPM · ${esc(al.type)} · ${al.date.slice(0, 4)} · From ${esc(P().ctx.title || al.title)}</p>`;
       return `<div class="nowp">
         <div class="backdrop">${DB.alArt(al)}</div>
-        <div class="row jb" style="max-width:1180px;margin:0 auto"><a class="ico" href="javascript:history.back()" aria-label="Close Now Playing" style="color:#fff;border-color:#ffffff40">${ic("chev", 18)}</a>
+        <div class="row jb" style="max-width:1180px;margin:0 auto"><button class="ico" data-act="close-player" aria-label="Close Now Playing" style="color:#fff;border-color:#ffffff40">${ic("chev", 18)}</button>
           <div style="text-align:center"><div class="capl" style="color:#ffffffa0">Playing from ${esc(P().ctx.type || "")}</div><b>${esc(P().ctx.title || al.title)}</b></div>
           <button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options" style="color:#fff;border-color:#ffffff40">${ic("more", 18)}</button></div>
         <div class="grid-np">

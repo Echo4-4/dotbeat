@@ -60,9 +60,8 @@
       ${row("Concerts & events", "Shows near you", tog("notifyEvents", "Event notifications"))}
       ${row("Email updates", "Product news and offers by email", tog("notifyEmail", "Email updates"))}</div><a class="see" href="#/notifications" style="display:block;margin-top:12px">Open notifications</a>`,
     appearance: () => `<div class="box"><h2>Appearance</h2>
-      ${row("Theme", "Dark is easier on the eyes at night", seg("theme", [["dark", "Dark"], ["light", "Light"], ["system", "System"]], "Theme"))}
+      ${row("Theme", "Switch between dark, light and auto from the sidebar (or the menu on phones)", DB.themeSwitch())}
       ${row("Sidebar", "Collapse the sidebar to icons only", `<button class="btn o sm" data-act="collapse">${DB.S.collapsed ? "Expand sidebar" : "Collapse sidebar"}</button>`)}
-      <div class="grid g2" style="margin-top:16px">${["dark", "light"].map((t) => `<button class="preset ${S().theme === t ? "on" : ""}" data-act="set" data-key="theme" data-val="${t}" aria-label="${t} theme" style="background:${t === "dark" ? "#0B0B0D" : "#F6F6F8"};color:${t === "dark" ? "#fff" : "#141418"}"><div class="row gap"><span style="width:40px;height:60px;border-radius:6px;background:${t === "dark" ? "#18181C" : "#fff"};border:1px solid #8884"></span><div class="f"><span style="display:block;height:8px;border-radius:4px;background:#FF3B47;width:60%;margin-bottom:6px"></span><span style="display:block;height:6px;border-radius:3px;background:#8886;width:80%"></span></div></div><b style="color:inherit">${t === "dark" ? "Dark" : "Light"}</b></button>`).join("")}</div></div>
       <p class="mist sm" style="margin-top:12px">Looking for animation settings? <a class="see" href="#/settings/motion">Motion & accessibility</a></p>`,
     motion: () => {
       const m = DB.M, sys = DB.osReduced();
