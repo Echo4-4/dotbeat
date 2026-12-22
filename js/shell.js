@@ -2,10 +2,17 @@
 (function () {
   const DB = window.DB, ic = DB.ic, esc = DB.esc;
 
-  DB.NAV = [
-    ["home", "Home", "home"], ["explore", "Explore", "compass"], ["charts", "Charts", "chart"], ["radio", "Radio", "radio"],
-    ["library", "Library", "lib"], ["social", "Social", "users"], ["messages", "Messages", "msg"], ["rewind", "Rewind", "spark"]
+  /* sidebar sections; DB.NAV stays the flat list (used for transition direction) */
+  DB.NAV_GROUPS = [
+    ["Menu", [["home", "Home", "home"], ["explore", "Explore", "compass"], ["charts", "Charts", "chart"], ["radio", "Radio", "radio"]]],
+    ["Your music", [["library", "Library", "lib"], ["liked", "Liked songs", "heart"], ["history", "History", "hist"], ["downloads", "Downloads", "dl"]]],
+    ["Community", [["social", "Social", "users"], ["messages", "Messages", "msg"], ["rewind", "Rewind", "spark"]]]
   ];
+  DB.NAV = DB.NAV_GROUPS.flatMap((g) => g[1]);
+  DB.THEMES = [["dark", "Dark", "moon"], ["light", "Light", "sun"], ["system", "Auto", "mon"]];
+  DB.themeSwitch = () => `<div class="theme-sw" role="radiogroup" aria-label="Theme">${DB.THEMES.map(([v, l, i]) => { const on = DB.S.settings.theme === v; return `<button role="radio" aria-checked="${on}" class="${on ? "on" : ""}" data-act="theme" data-val="${v}">${ic(i, 15)}<span>${l}</span></button>`; }).join("")}</div>`;
+  const GROUP_ICONS = { Discover: "compass", Playback: "play", Library: "lib", Social: "users", Artists: "star", Rewards: "trophy", Account: "user", DotBeat: "info" };
+
   /* every page reachable from the mobile drawer / sitemap */
   DB.SITEMAP = [
     ["Discover", [["home", "Home"], ["explore", "Explore"], ["search", "Search"], ["foryou", "For You"], ["new", "New releases"], ["charts", "Charts"], ["genre/afrobeats", "Genres & moods"]]],
@@ -22,15 +29,18 @@
   DB.unread = unread;
 
   DB.side = function (page) {
-    const nav = page.nav;
+    const path = (DB.cur && DB.cur.path) || "";
+    const nav = DB.NAV.some((n) => n[0] === path) ? path : page.nav;
     const cols = DB.S.savedPlaylists.map((id) => DB.pl[id]).filter(Boolean).slice(0, 5);
     const mine = DB.S.myPlaylists;
     return `<aside id="side" aria-label="Main navigation">
       <div class="full">
         <a class="logo" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""><span>Dot<b>Beat</b></span></a>
-        <nav class="nav">${DB.NAV.map((n) => `<a href="#/${n[0]}" class="${nav === n[0] ? "on" : ""}" ${nav === n[0] ? 'aria-current="page"' : ""}>${ic(n[2], 20)}<span>${n[1]}</span>${n[0] === "messages" ? '<em class="badge-n">2</em>' : ""}</a>`).join("")}</nav>
+        <nav class="nav" aria-label="Main">${DB.NAV_GROUPS.map(([g, items]) => `<div class="sec">${g.toUpperCase()}</div>${items.map((n) => `<a href="#/${n[0]}" class="${nav === n[0] ? "on" : ""}" ${nav === n[0] ? 'aria-current="page"' : ""}>${ic(n[2], 20)}<span>${n[1]}</span>${n[0] === "messages" ? '<em class="badge-n">2</em>' : ""}</a>`).join("")}`).join("")}</nav>
+        <div class="sec">THEME</div>
+        ${DB.themeSwitch()}
         <div class="sec">YOUR COLLECTIONS</div>
-        <div class="cols">${[...mine.map((p) => ({ ...p, mine: true })), ...cols].slice(0, 6).map((p) => `<a class="col" href="#/playlist/${p.id}" data-zoom>${DB.plArt(p)}<div>${esc(p.title)}<span>Playlist · ${p.tracks.length} songs</span></div></a>`).join("")}
+        <div class="cols">${[...mine.map((p) => ({ ...p, mine: true })), ...cols].slice(0, 4).map((p) => `<a class="col" href="#/playlist/${p.id}" data-zoom>${DB.plArt(p)}<div>${esc(p.title)}<span>Playlist · ${p.tracks.length} songs</span></div></a>`).join("")}
           ${DB.S.followArtists.slice(0, 1).map((id) => `<a class="col" href="#/artist/${id}">${DB.arArt(DB.ar[id], "round")}<div>${esc(DB.ar[id].name)}<span>Artist</span></div></a>`).join("")}</div>
         <button class="newc" data-act="new-playlist">${ic("plus", 16)} New collection</button>
         <button class="collapse" data-act="collapse">${ic("ddl", 16)} Collapse sidebar</button>
@@ -38,8 +48,9 @@
       <div class="rl">
         <a class="logo2" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""></a>
         <button class="rb sm2" data-act="collapse" aria-label="Expand sidebar" data-tip="Expand">${ic("dd", 14)}</button>
-        <div class="rail-nav">${DB.NAV.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}"><span class="ri">${ic(n[2], 19)}</span><span class="rlab">${n[1]}</span></a>`).join("")}</div>
+        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}"><span class="ri">${ic(n[2], 19)}</span><span class="rlab">${n[1]}</span></a>`).join("")).join("")}</div>
         <div style="flex:1"></div>
+        ${(() => { const t = DB.THEMES.find((x) => x[0] === DB.S.settings.theme) || DB.THEMES[0]; return `<button class="rb" data-act="theme" data-cycle="1" aria-label="Theme: ${t[1]}. Click to change"><span class="ri">${ic(t[2], 19)}</span><span class="rlab">Theme</span></button>`; })()}
         <a class="rb" href="#/settings" aria-label="Settings"><span class="ri">${ic("gear", 19)}</span><span class="rlab">Settings</span></a>
         <button class="rb" data-act="logout" aria-label="Log out"><span class="ri">${ic("out", 19)}</span><span class="rlab">Log out</span></button>
       </div>
@@ -106,7 +117,10 @@
         <a class="logo" href="#/home"><img src="logo.png" alt=""><span>Dot<b>Beat</b></span></a>
         <a class="rb ${n ? "dot" : ""}" href="#/notifications" aria-label="Notifications">${ic("bell", 18)}</a>
       </header>
-      <div id="drawer" aria-hidden="true"><nav>${DB.SITEMAP.map(([g, items]) => `<div class="sec">${g.toUpperCase()}</div>${items.map(([h, l]) => `<a href="#/${h}">${esc(l)}</a>`).join("")}`).join("")}<button class="btn o" data-act="logout" style="margin-top:20px">${ic("out", 16)}Log out</button></nav></div>
+      <div id="drawer" aria-hidden="true"><nav aria-label="All pages">
+        <div class="sec">THEME</div>${DB.themeSwitch()}
+        ${DB.SITEMAP.map(([g, items]) => { const here = items.some(([h]) => (DB.cur && DB.cur.path) === h); return `<details class="dgrp" ${here ? "open" : ""}><summary>${ic(GROUP_ICONS[g] || "grid", 18)}<span>${esc(g)}</span><em>${items.length}</em>${ic("chev", 16)}</summary><div class="dlinks">${items.map(([h, l]) => `<a href="#/${h}" class="${(DB.cur && DB.cur.path) === h ? "on" : ""}">${esc(l)}</a>`).join("")}</div></details>`; }).join("")}
+        <button class="btn o" data-act="logout" style="margin-top:20px">${ic("out", 16)}Log out</button></nav></div>
       <div id="mini" class="${page.hideMini ? "hide" : ""}"><a href="#/now" class="mini-hit" aria-label="Open Now Playing"></a>${DB.alArt(al, "scratchable")}<div class="f"><b class="ell">${esc(t.title)}</b><div class="mist sm">${esc(ar.name)}</div></div>${DB.heart(t.id)}<button class="pp ${P.playing ? "is-playing" : ""}" data-act="toggle" aria-label="${P.playing ? "Pause" : "Play"}">${ppIcon()}</button><div class="mprog"><i data-fill style="width:${(P.pos / t.dur) * 100}%"></i></div></div>
       <nav id="tabs" aria-label="Tabs">${tabs.map((x) => `<a href="#/${x[0]}" class="${page.tab === x[0] || page.nav === x[0] ? "on" : ""}">${ic(x[2], 22)}<span>${x[1]}</span></a>`).join("")}</nav>`;
   };

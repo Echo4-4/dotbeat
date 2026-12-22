@@ -23,6 +23,7 @@
     return null;
   }
 
+  DB.trail = [];
   let lastPath = null, navStack = [], zoomOrigin = null, morphEl = null;
   const depth = (p) => p.split("/").length;
   const navIndex = (p) => { const i = DB.NAV.findIndex((n) => n[0] === p.split("/")[0]); return i < 0 ? 99 : i; };
@@ -34,6 +35,9 @@
     if (!m || (m.r.def.valid && !m.r.def.valid(m.params))) m = match("404");
     const def = m.r.def, params = m.params, app = DB.$("#app");
     DB.cur = { def, params, q, path };
+    /* in-app trail of visited pages, used by "close" buttons on player pages */
+    const full = location.hash || "#/" + path;
+    if (DB.trail[DB.trail.length - 1] !== full) { DB.trail.push(full); if (DB.trail.length > 60) DB.trail.shift(); }
     document.title = (typeof def.title === "function" ? def.title(params, q) : def.title || "DotBeat") + " · DotBeat";
 
     /* direction: back = -1, deeper/right = 1 */
@@ -150,6 +154,21 @@
     el.classList.toggle("red", on); el.setAttribute("aria-pressed", on);
     if (on) { el.classList.add("dling"); setTimeout(() => el.classList.remove("dling"), 1200); }
     DB.toast(on ? "Downloading for offline listening" : "Removed from downloads", "#/downloads", "Downloads");
+  };
+  A.theme = (el) => {
+    const order = DB.THEMES.map((t) => t[0]), s = DB.S.settings;
+    s.theme = el.dataset.cycle ? order[(order.indexOf(s.theme) + 1) % order.length] : el.dataset.val;
+    DB.save(); DB.applyTheme();
+    DB.$$('.theme-sw [data-act="theme"]').forEach((b) => { const on = b.dataset.val === s.theme; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    if (el.dataset.cycle) DB.render({ keepScroll: true, silent: true });
+    const t = DB.THEMES.find((x) => x[0] === s.theme); DB.toast(`${t[1] === "Auto" ? "Theme follows your device" : t[1] + " theme"}`);
+  };
+  /* Close Now Playing / Lyrics / Queue: return to the last page that isn't one of them.
+     (It used to be history.back(), which bounced between Now Playing and Lyrics forever.) */
+  A["close-player"] = () => {
+    const playerPage = /^#\/(now|lyrics|queue)(\/|\?|$)/;
+    const prev = DB.trail.slice().reverse().find((h) => !playerPage.test(h));
+    DB.go(prev || "#/home");
   };
   A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.render({ keepScroll: true, silent: true }); };
   A.drawer = (el) => { const open = document.body.classList.toggle("drawer-open"); el.setAttribute("aria-expanded", open); DB.$("#drawer").setAttribute("aria-hidden", !open); };
