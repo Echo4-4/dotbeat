@@ -1,0 +1,31 @@
+import express, { NextFunction, Request, Response } from 'express';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { auth } from './auth';
+import { ApiError } from './errors';
+
+export const app = express();
+// Behind a host's proxy, set TRUST_PROXY=1 so rate limits see each visitor's address, not the proxy's.
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+app.use(express.json({ limit: '16kb' }));
+app.use(cookieParser());
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' } },
+});
+for (const p of ['register', 'login', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email']) {
+  app.use(`/api/v1/auth/${p}`, limiter);
+}
+app.use('/api/v1/auth', auth);
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof ApiError) {
+    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+  } else if ((err as { type?: string })?.type === 'entity.parse.failed') {
+    res.status(400).json({ error: { code: 'VALIDATION_FAILED', message: 'Request body must be valid JSON.' } });
+  } else {
+    console.error(err);
+    res.status(500).json({ error: { code: 'UNKNOWN', message: 'Something went wrong. Please try again.' } });
+  }
+});
