@@ -1,0 +1,976 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..696abf6
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,12 @@
++# DotBeat backend rules
++
++- Stack: TypeScript, Express 5, Supabase (Auth and database). No other database, ORM or custom auth.
++- The database belongs to the database team. Don't change the schema or privacy rules; write the request down.
++- The live database is the reference. `database/schema.sql` is for context and is incomplete.
++- Use the anon key only. Never the service role key. No secrets in the repo or in chats.
++- Protected routes call `requireUser(req)` and query with the returned `db`.
++- One router file per feature in `server/src/`, mounted in `app.ts`, under `/api/v1/`.
++- Errors: `fail(status, CODE, message)`. JSON is camelCase; database columns are snake_case.
++- Never accept `plan` or `user_id` from the request body.
++- Every route has a test. Run `npm test` and show the output before saying it works.
++- One task, one branch, one pull request, one reviewer. No direct pushes to `main`.
+diff --git a/server/.env.example b/server/.env.example
+new file mode 100644
+index 0000000..0c56fa9
+--- /dev/null
++++ b/server/.env.example
+@@ -0,0 +1,6 @@
++SUPABASE_URL=
++SUPABASE_ANON_KEY=
++PORT=4000
++# set to false only for local http testing
++COOKIE_SECURE=true
++TRUST_PROXY=
+diff --git a/server/README.md b/server/README.md
+index b552a24..bf58b24 100644
+--- a/server/README.md
++++ b/server/README.md
+@@ -1,24 +1,36 @@
+-# DotBeat auth service (v0.1)
+-
+-Auth endpoints from the team spec, using an in-memory store so you can run and test
+-the flows before the database is ready.
++# DotBeat API (v0.2, auth on Supabase)
+ 
+ ## Run
+     npm install
+-    npm run dev                       # builds and starts on :4000
+-    COOKIE_SECURE=false npm run dev   # only for plain http local testing
++    cp .env.example .env    # project URL and anon key; COOKIE_SECURE=false for local http only
++    npm run dev
++    npm test                # runs against a fake Supabase
++
++## Routes (all under /api/v1/auth)
++| Method and path | Body | Success |
++|---|---|---|
++| POST /register | email, password (8-72), displayName (1-50) | 201 `{user}` |
++| POST /verify-email | token | 200 `{ok}` |
++| POST /resend-verification | email | 200 `{ok}` |
++| POST /login | email, password, keepSignedIn | 200 `{user}` + cookies |
++| POST /refresh | cookie | 200 `{ok}` + new cookies |
++| POST /logout, /logout-all | cookie | 204 |
++| POST /forgot-password | email | 200 `{ok}` |
++| POST /reset-password | token, password | 200 `{ok}` |
++| GET /me | cookie | 200 `{user}` |
++
++`user` is `{id, email, displayName, emailVerified}`. Errors are `{error:{code,message}}`.
+ 
+-Verification emails are printed to the console as `[dev] verification token ...`.
+-Replace that log line with an email send before launch.
++## Changes from v0.1
++- User IDs are Supabase UUIDs (no `usr_` prefix).
++- The 5-failure lockout (423) is replaced by a limit of 20 auth requests per 15 minutes per address (429).
+ 
+-## Implemented
+-register, verify-email, login (lockout after 5 failures for 15 min), refresh (rotation,
+-reuse detection revokes the whole session family), logout, logout-all, me.
++## Supabase settings needed
++- Turn email confirmation on.
++- Email links must carry the token hash: `{{ .SiteURL }}/#/verify?token={{ .TokenHash }}` for sign-up and `{{ .SiteURL }}/#/reset?token={{ .TokenHash }}` for recovery.
++- Frontend needs those two routes, and must be served from the same origin as the API.
+ 
+-## Not yet implemented (next)
+-- PostgreSQL store (replace the MemoryStore methods in src/store.ts)
+-- forgot-password / reset-password
+-- Google and Apple OAuth routes
+-- Redis rate limits (spec table in the auth spec)
+-- Argon2id (swap the two functions in src/password.ts)
+-- CORS configuration for the front-end origin
++## Before launch
++- Supabase's own rate limits see this server's address for every user; check them under load.
++- The rate limit here is in memory, so use a shared store if running more than one server.
++- An access token stays valid for direct database calls until it expires, even after logout.
+diff --git a/server/package-lock.json b/server/package-lock.json
+index c080674..cdea9fe 100644
+--- a/server/package-lock.json
++++ b/server/package-lock.json
+@@ -1,15 +1,17 @@
+ {
+-  "name": "dotbeat-auth",
+-  "version": "0.1.0",
++  "name": "dotbeat-api",
++  "version": "0.2.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "dotbeat-auth",
+-      "version": "0.1.0",
++      "name": "dotbeat-api",
++      "version": "0.2.0",
+       "dependencies": {
++        "@supabase/supabase-js": "2.120.0",
+         "cookie-parser": "^1.4.7",
+-        "express": "^5.1.0"
++        "express": "^5.1.0",
++        "express-rate-limit": "8.7.5"
+       },
+       "devDependencies": {
+         "@types/cookie-parser": "^1.4.9",
+@@ -18,6 +20,98 @@
+         "typescript": "^5.7.0"
+       }
+     },
++    "node_modules/@supabase/auth-js": {
++      "version": "2.120.0",
++      "resolved": "https://registry.npmjs.org/@supabase/auth-js/-/auth-js-2.120.0.tgz",
++      "integrity": "sha512-gORJ9uYl2pmREaLi54wGWeFisPibvbYPEzMrzH1DKbdGBDiDRJ1Us0nVGkwCBQ9xt24ETD5TO+3tjKHaVNd2Gg==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "2.8.1"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
++    "node_modules/@supabase/functions-js": {
++      "version": "2.120.0",
++      "resolved": "https://registry.npmjs.org/@supabase/functions-js/-/functions-js-2.120.0.tgz",
++      "integrity": "sha512-67++k8ZFik1Yg4101cuCJ0hrYKyFMZTjUaqrq+l2fFk1EEfeyiBkiTBeGjSEvJKp+3PtNsFT6YuXFIElHSRp+w==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "2.8.1"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
++    "node_modules/@supabase/phoenix": {
++      "version": "0.4.5",
++      "resolved": "https://registry.npmjs.org/@supabase/phoenix/-/phoenix-0.4.5.tgz",
++      "integrity": "sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==",
++      "license": "MIT"
++    },
++    "node_modules/@supabase/postgrest-js": {
++      "version": "2.120.0",
++      "resolved": "https://registry.npmjs.org/@supabase/postgrest-js/-/postgrest-js-2.120.0.tgz",
++      "integrity": "sha512-ApkAXcTuDEFqbOqHt0hjxvK/+bp7uUJ11xoDJeeoVpMmGy//O9+ubeFQIboo0aV8q32QU6IhChNB8g2WGVrMBw==",
++      "license": "MIT",
++      "dependencies": {
++        "tslib": "2.8.1"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
++    "node_modules/@supabase/realtime-js": {
++      "version": "2.120.0",
++      "resolved": "https://registry.npmjs.org/@supabase/realtime-js/-/realtime-js-2.120.0.tgz",
++      "integrity": "sha512-7cR0pLGlc4hVNROTNeF0WidA+s/UgHKDqADY0fYdCif2rhQxkPmLYIwFnStkI+l9F4tbK+8LX0lsI671a/97Mw==",
++      "license": "MIT",
++      "dependencies": {
++        "@supabase/phoenix": "0.4.5",
++        "tslib": "2.8.1"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
++    "node_modules/@supabase/storage-js": {
++      "version": "2.120.0",
++      "resolved": "https://registry.npmjs.org/@supabase/storage-js/-/storage-js-2.120.0.tgz",
++      "integrity": "sha512-NzjmKCVs8WLrvxCoNM1ubIdxT1rOv3X9CtBp3u6/FhhFxJfbGEd56Z92LyfurBcGRv5avVgrnO4O8hS1tL7UNw==",
++      "license": "MIT",
++      "dependencies": {
++        "iceberg-js": "^0.8.1",
++        "tslib": "2.8.1"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
++    "node_modules/@supabase/supabase-js": {
++      "version": "2.120.0",
++      "resolved": "https://registry.npmjs.org/@supabase/supabase-js/-/supabase-js-2.120.0.tgz",
++      "integrity": "sha512-OYTEJXaNElU3rx1lyIIsaA2kiGGN0yKDCWRhoYfL528hHyHAjiHaQw8Hulte+xRTaUkYLOCs2USyaGiL9xgRlA==",
++      "license": "MIT",
++      "dependencies": {
++        "@supabase/auth-js": "2.120.0",
++        "@supabase/functions-js": "2.120.0",
++        "@supabase/postgrest-js": "2.120.0",
++        "@supabase/realtime-js": "2.120.0",
++        "@supabase/storage-js": "2.120.0"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      },
++      "peerDependencies": {
++        "@opentelemetry/api": ">=1.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@opentelemetry/api": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/@types/body-parser": {
+       "version": "2.2.0",
+       "resolved": "https://registry.npmjs.org/@types/body-parser/-/body-parser-2.2.0.tgz",
+@@ -402,6 +496,25 @@
+         "url": "https://opencollective.com/express"
+       }
+     },
++    "node_modules/express-rate-limit": {
++      "version": "8.7.5",
++      "resolved": "https://registry.npmjs.org/express-rate-limit/-/express-rate-limit-8.7.5.tgz",
++      "integrity": "sha512-wi+v38cx2EqD0JnhE/e74o5tFqKWUOAPFJIgyEiqJ8v2MNpoOAA3kI2hXYOI+YM+HE5yqbdAlVxm2GqOIeYOgA==",
++      "license": "MIT",
++      "dependencies": {
++        "debug": "^4.4.3",
++        "ip-address": "^10.2.0"
++      },
++      "engines": {
++        "node": ">= 16"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/express-rate-limit"
++      },
++      "peerDependencies": {
++        "express": ">= 4.11"
++      }
++    },
+     "node_modules/express/node_modules/cookie-signature": {
+       "version": "1.2.2",
+       "resolved": "https://registry.npmjs.org/cookie-signature/-/cookie-signature-1.2.2.tgz",
+@@ -552,6 +665,15 @@
+         "url": "https://opencollective.com/express"
+       }
+     },
++    "node_modules/iceberg-js": {
++      "version": "0.8.1",
++      "resolved": "https://registry.npmjs.org/iceberg-js/-/iceberg-js-0.8.1.tgz",
++      "integrity": "sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
+     "node_modules/iconv-lite": {
+       "version": "0.7.3",
+       "resolved": "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.3.tgz",
+@@ -574,6 +696,15 @@
+       "integrity": "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==",
+       "license": "ISC"
+     },
++    "node_modules/ip-address": {
++      "version": "10.7.8",
++      "resolved": "https://registry.npmjs.org/ip-address/-/ip-address-10.7.8.tgz",
++      "integrity": "sha512-+8FnKCMojco38ZaIPeXH3tuGvPugGeu9qn3047/yst8m7wfd4B9H4rXTi9rD3hRTIQqYEj8EAea0MpBHR0m6Lg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 12"
++      }
++    },
+     "node_modules/ipaddr.js": {
+       "version": "1.9.1",
+       "resolved": "https://registry.npmjs.org/ipaddr.js/-/ipaddr.js-1.9.1.tgz",
+@@ -954,6 +1085,12 @@
+         "node": ">=0.6"
+       }
+     },
++    "node_modules/tslib": {
++      "version": "2.8.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz",
++      "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
++      "license": "0BSD"
++    },
+     "node_modules/type-is": {
+       "version": "2.1.0",
+       "resolved": "https://registry.npmjs.org/type-is/-/type-is-2.1.0.tgz",
+diff --git a/server/package.json b/server/package.json
+index 874b801..34e73c2 100644
+--- a/server/package.json
++++ b/server/package.json
+@@ -1,15 +1,18 @@
+ {
+-  "name": "dotbeat-auth",
+-  "version": "0.1.0",
++  "name": "dotbeat-api",
++  "version": "0.2.0",
+   "private": true,
+   "scripts": {
+     "build": "tsc",
+-    "start": "node dist/server.js",
+-    "dev": "tsc && node dist/server.js"
++    "start": "node --env-file-if-exists=.env dist/server.js",
++    "dev": "tsc && node --env-file=.env dist/server.js",
++    "test": "tsc && node --test test/*.test.js"
+   },
+   "dependencies": {
++    "@supabase/supabase-js": "2.120.0",
+     "cookie-parser": "^1.4.7",
+-    "express": "^5.1.0"
++    "express": "^5.1.0",
++    "express-rate-limit": "8.7.5"
+   },
+   "devDependencies": {
+     "@types/cookie-parser": "^1.4.9",
+diff --git a/server/src/app.ts b/server/src/app.ts
+new file mode 100644
+index 0000000..82e4b3d
+--- /dev/null
++++ b/server/src/app.ts
+@@ -0,0 +1,31 @@
++import express, { NextFunction, Request, Response } from 'express';
++import cookieParser from 'cookie-parser';
++import rateLimit from 'express-rate-limit';
++import { auth } from './auth';
++import { ApiError } from './errors';
++
++export const app = express();
++// Behind a host's proxy, set TRUST_PROXY=1 so rate limits see each visitor's address, not the proxy's.
++if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
++app.use(express.json({ limit: '16kb' }));
++app.use(cookieParser());
++
++const limiter = rateLimit({
++  windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false,
++  message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again later.' } },
++});
++for (const p of ['register', 'login', 'forgot-password', 'reset-password', 'resend-verification', 'verify-email']) {
++  app.use(`/api/v1/auth/${p}`, limiter);
++}
++app.use('/api/v1/auth', auth);
++
++app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
++  if (err instanceof ApiError) {
++    res.status(err.status).json({ error: { code: err.code, message: err.message } });
++  } else if ((err as { type?: string })?.type === 'entity.parse.failed') {
++    res.status(400).json({ error: { code: 'VALIDATION_FAILED', message: 'Request body must be valid JSON.' } });
++  } else {
++    console.error(err);
++    res.status(500).json({ error: { code: 'UNKNOWN', message: 'Something went wrong. Please try again.' } });
++  }
++});
+diff --git a/server/src/auth.ts b/server/src/auth.ts
+new file mode 100644
+index 0000000..7683291
+--- /dev/null
++++ b/server/src/auth.ts
+@@ -0,0 +1,116 @@
++import { Router } from 'express';
++import { authFail, fail } from './errors';
++import { clearCookies, ensureRows, publicUser, requireUser, setCookies } from './session';
++import { supabase } from './supabase';
++
++export const auth = Router();
++const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++
++function checkEmail(v: unknown): string {
++  if (typeof v !== 'string' || !EMAIL_RE.test(v.trim())) fail(400, 'VALIDATION_FAILED', 'Enter a valid email address.');
++  return v.trim().toLowerCase();
++}
++function checkPassword(v: unknown): string {
++  if (typeof v !== 'string' || v.length < 8 || v.length > 72) fail(400, 'VALIDATION_FAILED', 'Password must be 8 to 72 characters.');
++  return v;
++}
++
++auth.post('/register', async (req, res) => {
++  const { email, password, displayName } = req.body ?? {};
++  const name = typeof displayName === 'string' ? displayName.trim() : '';
++  if (!name || name.length > 50) fail(400, 'VALIDATION_FAILED', 'Enter a display name of up to 50 characters.');
++  const { data, error } = await supabase().auth.signUp({
++    email: checkEmail(email), password: checkPassword(password), options: { data: { display_name: name } },
++  });
++  if (error) authFail(error);
++  // With email confirmation on, Supabase hides an existing account behind a user with no identities.
++  if (!data.user || data.user.identities?.length === 0) fail(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
++  res.status(201).json({ user: publicUser(data.user) });
++});
++
++auth.post('/verify-email', async (req, res) => {
++  const { token } = req.body ?? {};
++  if (typeof token !== 'string' || !token) fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
++  const { error } = await supabase().auth.verifyOtp({ token_hash: token, type: 'email' });
++  if (error) authFail(error);
++  res.json({ ok: true });
++});
++
++auth.post('/resend-verification', async (req, res) => {
++  const { error } = await supabase().auth.resend({ type: 'signup', email: checkEmail(req.body?.email) });
++  if (error?.status === 429) authFail(error);
++  res.json({ ok: true }); // same answer whether or not the account exists
++});
++
++auth.post('/login', async (req, res) => {
++  const { email, password, keepSignedIn } = req.body ?? {};
++  if (typeof email !== 'string' || typeof password !== 'string') fail(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
++  const { data, error } = await supabase().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
++  if (error) authFail(error);
++  await ensureRows(data.user, data.session.access_token);
++  setCookies(res, data.session, keepSignedIn === true);
++  res.json({ user: publicUser(data.user) });
++});
++
++auth.post('/refresh', async (req, res) => {
++  const token = req.cookies?.dotbeat_refresh;
++  const { data, error } = typeof token === 'string'
++    ? await supabase().auth.refreshSession({ refresh_token: token })
++    : { data: null, error: null };
++  // A Supabase outage must not sign people out.
++  if (error && (error.status === 429 || !error.status || error.status >= 500)) authFail(error);
++  if (!data?.session) { clearCookies(res); fail(401, 'SESSION_REVOKED', 'Please sign in again.'); }
++  setCookies(res, data.session, req.cookies?.dotbeat_keep === '1');
++  res.json({ ok: true });
++});
++
++// Works even when the access cookie is missing or expired.
++async function signOut(cookies: Record<string, unknown>, scope: 'local' | 'global') {
++  const { dotbeat_access: access, dotbeat_refresh: refresh } = cookies;
++  if (typeof access !== 'string' && typeof refresh !== 'string') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
++  if (typeof access === 'string') {
++    const { error } = await supabase().auth.admin.signOut(access, scope);
++    if (!error) return;
++    if (typeof refresh !== 'string') authFail(error);
++  }
++  const { data, error } = await supabase().auth.refreshSession({ refresh_token: refresh as string });
++  if (error) authFail(error);
++  const result = await supabase().auth.admin.signOut(data.session!.access_token, scope);
++  if (result.error) authFail(result.error);
++}
++
++auth.post('/logout', async (req, res) => {
++  await signOut(req.cookies ?? {}, 'local');
++  clearCookies(res);
++  res.status(204).end();
++});
++auth.post('/logout-all', async (req, res) => {
++  await signOut(req.cookies ?? {}, 'global');
++  clearCookies(res);
++  res.status(204).end();
++});
++
++auth.post('/forgot-password', async (req, res) => {
++  const { error } = await supabase().auth.resetPasswordForEmail(checkEmail(req.body?.email));
++  if (error?.status === 429) authFail(error);
++  res.json({ ok: true });
++});
++
++auth.post('/reset-password', async (req, res) => {
++  const { token, password } = req.body ?? {};
++  const next = checkPassword(password); // check first, so a bad password doesn't use up the link
++  if (typeof token !== 'string' || !token) fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
++  const client = supabase();
++  const verified = await client.auth.verifyOtp({ token_hash: token, type: 'recovery' });
++  if (verified.error) authFail(verified.error);
++  const { error } = await client.auth.updateUser({ password: next });
++  if (error) authFail(error);
++  await client.auth.signOut({ scope: 'global' });
++  clearCookies(res);
++  res.json({ ok: true });
++});
++
++auth.get('/me', async (req, res) => {
++  const { user } = await requireUser(req);
++  res.json({ user: publicUser(user) });
++});
+diff --git a/server/src/errors.ts b/server/src/errors.ts
+new file mode 100644
+index 0000000..cdd5706
+--- /dev/null
++++ b/server/src/errors.ts
+@@ -0,0 +1,22 @@
++export class ApiError extends Error {
++  constructor(public status: number, public code: string, message: string) { super(message); }
++}
++export function fail(status: number, code: string, message: string): never {
++  throw new ApiError(status, code, message);
++}
++
++// Translate Supabase Auth errors into our { error: { code, message } } codes.
++export function authFail(e: { code?: string; status?: number }): never {
++  if (e.status === 429) fail(429, 'RATE_LIMITED', 'Too many attempts. Try again later.');
++  switch (e.code) {
++    case 'invalid_credentials': return fail(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
++    case 'email_not_confirmed': return fail(403, 'EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
++    case 'user_already_exists':
++    case 'email_exists': return fail(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
++    case 'weak_password': return fail(400, 'VALIDATION_FAILED', 'Choose a stronger password.');
++    case 'same_password': return fail(400, 'VALIDATION_FAILED', 'Choose a different password.');
++    case 'otp_expired': return fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
++  }
++  console.error('Supabase auth error', e.status, e.code);
++  return fail(500, 'UNKNOWN', 'Something went wrong. Please try again.');
++}
+diff --git a/server/src/password.ts b/server/src/password.ts
+deleted file mode 100644
+index 6a868b6..0000000
+--- a/server/src/password.ts
++++ /dev/null
+@@ -1,20 +0,0 @@
+-import { scrypt as _scrypt, randomBytes, timingSafeEqual } from 'crypto';
+-import { promisify } from 'util';
+-
+-// Node's built-in scrypt, so there is no native dependency to install.
+-// The team spec says Argon2id; swap these two functions for the `argon2` package when we add it.
+-const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, keylen: number) => Promise<Buffer>;
+-const KEYLEN = 64;
+-
+-export async function hashPassword(password: string): Promise<string> {
+-  const salt = randomBytes(16);
+-  const key = await scrypt(password, salt, KEYLEN);
+-  return `scrypt$${salt.toString('base64')}$${key.toString('base64')}`;
+-}
+-
+-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+-  const [, saltB64, keyB64] = stored.split('$');
+-  const expected = Buffer.from(keyB64, 'base64');
+-  const actual = await scrypt(password, Buffer.from(saltB64, 'base64'), expected.length);
+-  return timingSafeEqual(expected, actual);
+-}
+diff --git a/server/src/server.ts b/server/src/server.ts
+index 475f05b..a6d20bd 100644
+--- a/server/src/server.ts
++++ b/server/src/server.ts
+@@ -1,210 +1,7 @@
+-import express, { NextFunction, Request, Response } from 'express';
+-import cookieParser from 'cookie-parser';
+-import { randomBytes, randomUUID } from 'crypto';
+-import { hashPassword, verifyPassword } from './password';
+-import { Session, sha256, store } from './store';
++import { app } from './app';
+ 
+-const PORT = Number(process.env.PORT ?? 4000);
+-const SECURE_COOKIES = process.env.COOKIE_SECURE !== 'false'; // set COOKIE_SECURE=false only for local http testing
+-
+-const ACCESS_MS = 15 * 60 * 1000;
+-const REFRESH_LONG_MS = 30 * 24 * 60 * 60 * 1000;
+-const REFRESH_SHORT_MS = 24 * 60 * 60 * 1000;
+-const VERIFY_MS = 24 * 60 * 60 * 1000;
+-const MAX_FAILED_LOGINS = 5;
+-const LOCK_MS = 15 * 60 * 1000;
+-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+-
+-class ApiError extends Error {
+-  constructor(public status: number, public code: string, message: string) {
+-    super(message);
+-  }
+-}
+-function fail(status: number, code: string, message: string): never {
+-  throw new ApiError(status, code, message);
+-}
+-
+-const app = express();
+-app.use(express.json({ limit: '16kb' }));
+-app.use(cookieParser());
+-
+-// Used to keep login timing the same whether or not the email exists.
+-const dummyHashPromise = hashPassword('not-a-real-password');
+-
+-function publicUser(u: { id: string; email: string; displayName: string; emailVerified: boolean }) {
+-  return { id: u.id, email: u.email, displayName: u.displayName, emailVerified: u.emailVerified };
+-}
+-
+-function setAuthCookies(res: Response, access: string, refresh: string, refreshMaxAge: number) {
+-  res.cookie('dotbeat_access', access, {
+-    httpOnly: true, secure: SECURE_COOKIES, sameSite: 'strict', path: '/', maxAge: ACCESS_MS,
+-  });
+-  res.cookie('dotbeat_refresh', refresh, {
+-    httpOnly: true, secure: SECURE_COOKIES, sameSite: 'strict', path: '/api/v1/auth/refresh', maxAge: refreshMaxAge,
+-  });
+-}
+-
+-function clearAuthCookies(res: Response) {
+-  res.clearCookie('dotbeat_access', { path: '/' });
+-  res.clearCookie('dotbeat_refresh', { path: '/api/v1/auth/refresh' });
+-}
+-
+-function issueSession(userId: string, keepSignedIn: boolean, familyId: string = randomUUID()) {
+-  const secret = randomBytes(32).toString('base64url');
+-  const id = randomUUID();
+-  const ttl = keepSignedIn ? REFRESH_LONG_MS : REFRESH_SHORT_MS;
+-  store.sessions.set(id, {
+-    id, userId, familyId, refreshHash: sha256(secret), keepSignedIn,
+-    expiresAt: Date.now() + ttl, revoked: false, rotated: false,
+-  });
+-  const access = randomBytes(32).toString('base64url');
+-  store.accessTokens.set(sha256(access), { sessionId: id, expiresAt: Date.now() + ACCESS_MS });
+-  return { access, refresh: `${id}.${secret}`, refreshMaxAge: ttl };
++for (const k of ['SUPABASE_URL', 'SUPABASE_ANON_KEY']) {
++  if (!process.env[k]) throw new Error(`Missing ${k}. Copy .env.example to .env and fill it in.`);
+ }
+-
+-// Reads the access cookie and returns the live session, or throws 401.
+-function requireSession(req: Request): Session {
+-  const token = req.cookies?.dotbeat_access;
+-  if (typeof token !== 'string') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+-  const entry = store.accessTokens.get(sha256(token));
+-  if (!entry || entry.expiresAt < Date.now()) fail(401, 'TOKEN_EXPIRED', 'Your session has expired. Sign in again.');
+-  const session = store.sessions.get(entry.sessionId);
+-  if (!session || session.revoked || session.expiresAt < Date.now()) {
+-    fail(401, 'SESSION_REVOKED', 'Your session has ended. Sign in again.');
+-  }
+-  return session;
+-}
+-
+-// POST /api/v1/auth/register
+-app.post('/api/v1/auth/register', async (req, res) => {
+-  const { email, password, displayName } = req.body ?? {};
+-  if (typeof email !== 'string' || !EMAIL_RE.test(email.trim())) fail(400, 'VALIDATION_FAILED', 'Enter a valid email address.');
+-  if (typeof password !== 'string' || password.length < 8) fail(400, 'VALIDATION_FAILED', 'Password must be at least 8 characters.');
+-  if (typeof displayName !== 'string' || !displayName.trim()) fail(400, 'VALIDATION_FAILED', 'Enter a display name.');
+-  if (store.emailTaken(email)) fail(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
+-
+-  const user = store.createUser({
+-    email: email.trim().toLowerCase(),
+-    displayName: displayName.trim(),
+-    passwordHash: await hashPassword(password),
+-  });
+-
+-  const token = randomBytes(32).toString('base64url');
+-  store.verifyTokens.set(sha256(token), { userId: user.id, expiresAt: Date.now() + VERIFY_MS });
+-  // Development stand-in for an email provider. Replace with a real send before launch.
+-  console.log(`[dev] verification token for ${user.email}: ${token}`);
+-
+-  res.status(201).json({ user: publicUser(user) });
+-});
+-
+-// POST /api/v1/auth/verify-email
+-app.post('/api/v1/auth/verify-email', (req, res) => {
+-  const { token } = req.body ?? {};
+-  const entry = typeof token === 'string' ? store.verifyTokens.get(sha256(token)) : undefined;
+-  if (!entry || entry.expiresAt < Date.now()) fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
+-  store.verifyTokens.delete(sha256(token));
+-  const user = store.users.get(entry.userId);
+-  if (user) user.emailVerified = true;
+-  res.json({ ok: true });
+-});
+-
+-// POST /api/v1/auth/login
+-app.post('/api/v1/auth/login', async (req, res) => {
+-  const { email, password, keepSignedIn } = req.body ?? {};
+-  if (typeof email !== 'string' || typeof password !== 'string') fail(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+-
+-  const user = store.findByEmail(email);
+-  if (user?.lockedUntil && user.lockedUntil > Date.now()) {
+-    fail(423, 'ACCOUNT_LOCKED', 'Too many failed attempts. Try again in 15 minutes.');
+-  }
+-
+-  const passwordOk = user
+-    ? await verifyPassword(password, user.passwordHash)
+-    : (await verifyPassword(password, await dummyHashPromise), false);
+-
+-  if (!user || !passwordOk) {
+-    if (user) {
+-      user.failedLogins += 1;
+-      if (user.failedLogins >= MAX_FAILED_LOGINS) {
+-        user.lockedUntil = Date.now() + LOCK_MS;
+-        user.failedLogins = 0;
+-      }
+-    }
+-    fail(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+-  }
+-
+-  user.failedLogins = 0;
+-  user.lockedUntil = null;
+-  if (!user.emailVerified) fail(403, 'EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
+-
+-  const s = issueSession(user.id, keepSignedIn === true);
+-  setAuthCookies(res, s.access, s.refresh, s.refreshMaxAge);
+-  res.json({ user: publicUser(user) });
+-});
+-
+-// POST /api/v1/auth/refresh  (rotates the refresh token; reuse revokes the whole family)
+-app.post('/api/v1/auth/refresh', (req, res) => {
+-  const raw = req.cookies?.dotbeat_refresh;
+-  const [id, secret] = typeof raw === 'string' ? raw.split('.') : [];
+-  const old = id ? store.sessions.get(id) : undefined;
+-  if (!old || !secret || old.refreshHash !== sha256(secret)) {
+-    clearAuthCookies(res);
+-    fail(401, 'SESSION_REVOKED', 'Please sign in again.');
+-  }
+-  if (old.rotated) {
+-    // A token that was already exchanged is being used again: treat as theft.
+-    store.revokeFamily(old.familyId);
+-    clearAuthCookies(res);
+-    fail(401, 'SESSION_REVOKED', 'Your session was ended for security. Sign in again.');
+-  }
+-  if (old.revoked || old.expiresAt < Date.now()) {
+-    clearAuthCookies(res);
+-    fail(401, 'SESSION_REVOKED', 'Please sign in again.');
+-  }
+-
+-  old.rotated = true;
+-  old.revoked = true;
+-  const next = issueSession(old.userId, old.keepSignedIn, old.familyId);
+-  setAuthCookies(res, next.access, next.refresh, next.refreshMaxAge);
+-  res.json({ ok: true });
+-});
+-
+-// POST /api/v1/auth/logout
+-app.post('/api/v1/auth/logout', (req, res) => {
+-  const session = requireSession(req);
+-  session.revoked = true;
+-  clearAuthCookies(res);
+-  res.status(204).end();
+-});
+-
+-// POST /api/v1/auth/logout-all
+-app.post('/api/v1/auth/logout-all', (req, res) => {
+-  const session = requireSession(req);
+-  store.revokeAllForUser(session.userId);
+-  clearAuthCookies(res);
+-  res.status(204).end();
+-});
+-
+-// GET /api/v1/auth/me
+-app.get('/api/v1/auth/me', (req, res) => {
+-  const session = requireSession(req);
+-  const user = store.users.get(session.userId);
+-  if (!user) fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+-  res.json({ user: publicUser(user) });
+-});
+-
+-// Error handler: every error uses the shared { error: { code, message } } shape.
+-app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+-  if (err instanceof ApiError) {
+-    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+-    return;
+-  }
+-  if (typeof err === 'object' && err !== null && (err as { type?: string }).type === 'entity.parse.failed') {
+-    res.status(400).json({ error: { code: 'VALIDATION_FAILED', message: 'Request body must be valid JSON.' } });
+-    return;
+-  }
+-  console.error(err);
+-  res.status(500).json({ error: { code: 'UNKNOWN', message: 'Something went wrong. Please try again.' } });
+-});
+-
+-app.listen(PORT, () => console.log(`DotBeat auth listening on :${PORT}`));
++const PORT = Number(process.env.PORT ?? 4000);
++app.listen(PORT, () => console.log(`DotBeat API listening on :${PORT}`));
+diff --git a/server/src/session.ts b/server/src/session.ts
+new file mode 100644
+index 0000000..2dd763e
+--- /dev/null
++++ b/server/src/session.ts
+@@ -0,0 +1,50 @@
++import { Request, Response } from 'express';
++import type { Session, User } from '@supabase/supabase-js';
++import { fail } from './errors';
++import { supabase } from './supabase';
++
++const secure = () => process.env.COOKIE_SECURE !== 'false';
++const base = () => ({ httpOnly: true, secure: secure(), sameSite: 'strict' as const });
++const REFRESH_PATH = '/api/v1/auth'; // logout needs the refresh cookie too
++
++export function setCookies(res: Response, s: Session, keep: boolean) {
++  res.cookie('dotbeat_access', s.access_token, { ...base(), path: '/', maxAge: s.expires_in * 1000 });
++  // Without "keep signed in" these are browser-session cookies.
++  const maxAge = keep ? 30 * 24 * 60 * 60 * 1000 : undefined;
++  res.cookie('dotbeat_refresh', s.refresh_token, { ...base(), path: REFRESH_PATH, maxAge });
++  if (keep) res.cookie('dotbeat_keep', '1', { ...base(), path: REFRESH_PATH, maxAge });
++  else res.clearCookie('dotbeat_keep', { path: REFRESH_PATH });
++}
++
++export function clearCookies(res: Response) {
++  res.clearCookie('dotbeat_access', { path: '/' });
++  res.clearCookie('dotbeat_refresh', { path: REFRESH_PATH });
++  res.clearCookie('dotbeat_keep', { path: REFRESH_PATH });
++}
++
++export const publicUser = (u: User) => ({
++  id: u.id,
++  email: u.email ?? '',
++  displayName: String(u.user_metadata?.display_name ?? ''),
++  emailVerified: Boolean(u.email_confirmed_at),
++});
++
++// Use this on every protected route. `db` acts as the signed-in user, so database rules apply.
++export async function requireUser(req: Request) {
++  const token = req.cookies?.dotbeat_access;
++  if (typeof token !== 'string') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
++  const { data, error } = await supabase().auth.getUser(token);
++  if (error || !data.user) fail(401, 'TOKEN_EXPIRED', 'Your session has expired. Sign in again.');
++  return { user: data.user, token, db: supabase(token) };
++}
++
++// The database has no sign-up trigger, so create the two rows on sign-in if they are missing.
++export async function ensureRows(user: User, token: string) {
++  const db = supabase(token);
++  const opts = { onConflict: 'user_id', ignoreDuplicates: true };
++  const results = await Promise.all([
++    db.from('profiles').upsert({ user_id: user.id, display_name: publicUser(user).displayName }, opts),
++    db.from('user_settings').upsert({ user_id: user.id }, opts),
++  ]);
++  for (const r of results) if (r.error) console.error('ensureRows', r.error.code, r.error.message);
++}
+diff --git a/server/src/store.ts b/server/src/store.ts
+deleted file mode 100644
+index 9d88f15..0000000
+--- a/server/src/store.ts
++++ /dev/null
+@@ -1,68 +0,0 @@
+-import { createHash, randomUUID } from 'crypto';
+-
+-export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+-
+-export interface User {
+-  id: string;
+-  email: string;
+-  displayName: string;
+-  passwordHash: string;
+-  emailVerified: boolean;
+-  failedLogins: number;
+-  lockedUntil: number | null;
+-}
+-
+-export interface Session {
+-  id: string;
+-  userId: string;
+-  familyId: string;       // all sessions created by rotating one login share a family
+-  refreshHash: string;    // only a hash of the refresh secret is stored
+-  keepSignedIn: boolean;
+-  expiresAt: number;
+-  revoked: boolean;
+-  rotated: boolean;       // set when this refresh token has been exchanged for a new one
+-}
+-
+-// In-memory store for development. When the database team's schema is ready,
+-// replace each method body with a PostgreSQL query. Callers don't change.
+-class MemoryStore {
+-  users = new Map<string, User>();
+-  sessions = new Map<string, Session>();
+-  accessTokens = new Map<string, { sessionId: string; expiresAt: number }>(); // keyed by sha256(token)
+-  verifyTokens = new Map<string, { userId: string; expiresAt: number }>();    // keyed by sha256(token)
+-  private emailIndex = new Map<string, string>();
+-
+-  createUser(data: { email: string; displayName: string; passwordHash: string }): User {
+-    const user: User = {
+-      id: `usr_${randomUUID()}`,
+-      email: data.email,
+-      displayName: data.displayName,
+-      passwordHash: data.passwordHash,
+-      emailVerified: false,
+-      failedLogins: 0,
+-      lockedUntil: null,
+-    };
+-    this.users.set(user.id, user);
+-    this.emailIndex.set(user.email, user.id);
+-    return user;
+-  }
+-
+-  findByEmail(email: string): User | undefined {
+-    const id = this.emailIndex.get(email.trim().toLowerCase());
+-    return id ? this.users.get(id) : undefined;
+-  }
+-
+-  emailTaken(email: string): boolean {
+-    return this.emailIndex.has(email.trim().toLowerCase());
+-  }
+-
+-  revokeFamily(familyId: string): void {
+-    for (const s of this.sessions.values()) if (s.familyId === familyId) s.revoked = true;
+-  }
+-
+-  revokeAllForUser(userId: string): void {
+-    for (const s of this.sessions.values()) if (s.userId === userId) s.revoked = true;
+-  }
+-}
+-
+-export const store = new MemoryStore();
+diff --git a/server/src/supabase.ts b/server/src/supabase.ts
+new file mode 100644
+index 0000000..f4927e8
+--- /dev/null
++++ b/server/src/supabase.ts
+@@ -0,0 +1,12 @@
++import { createClient } from '@supabase/supabase-js';
++
++// The public (anon) key only. Row Level Security stays in force; never use the service role key here.
++export function supabase(accessToken?: string) {
++  const { SUPABASE_URL, SUPABASE_ANON_KEY } = process.env;
++  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error('Set SUPABASE_URL and SUPABASE_ANON_KEY');
++  // A new client per request, so one user's session can never leak into another's.
++  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
++    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
++    global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
++  });
++}
+diff --git a/server/test/auth.test.js b/server/test/auth.test.js
+new file mode 100644
+index 0000000..29c9912
+--- /dev/null
++++ b/server/test/auth.test.js
+@@ -0,0 +1,75 @@
++// Runs the API against a small FAKE Supabase. It checks our wiring, not the real project.
++const test = require('node:test');
++const assert = require('node:assert');
++const http = require('node:http');
++
++const seen = [];
++const user = { id: '00000000-0000-0000-0000-000000000001', email: 'a@x.com', email_confirmed_at: '2026-01-01', user_metadata: { display_name: 'A' }, identities: [{}] };
++const session = { access_token: 'h.eyJleHAiOjQxMDI0NDQ4MDB9.s', refresh_token: 'r1', expires_in: 3600, token_type: 'bearer', user };
++const fake = http.createServer((req, res) => {
++  let body = '';
++  req.on('data', (d) => (body += d));
++  req.on('end', () => {
++    seen.push(`${req.method} ${req.url}`);
++    const send = (s, j) => { res.writeHead(s, { 'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01' }); res.end(j ? JSON.stringify(j) : ''); };
++    if (req.url.startsWith('/auth/v1/token')) {
++      if (body.includes('outage')) return send(503, {});
++      return body.includes('wrong') ? send(400, { code: 'invalid_credentials', msg: 'bad' }) : send(200, session);
++    }
++    if (req.url.startsWith('/auth/v1/verify')) return body.includes('bad') ? send(403, { code: 'otp_expired', msg: 'old' }) : send(200, session);
++    if (req.url.startsWith('/auth/v1/signup')) return send(200, body.includes('taken') ? { ...user, identities: [] } : user);
++    if (req.url.startsWith('/auth/v1/user')) return send(200, user);
++    if (req.url.startsWith('/auth/v1/logout')) return send(204);
++    if (req.url.startsWith('/rest/v1/')) return send(201);
++    send(404, {});
++  });
++});
++
++let base, api;
++test.before(async () => {
++  await new Promise((r) => fake.listen(0, r));
++  process.env.SUPABASE_URL = `http://127.0.0.1:${fake.address().port}`;
++  process.env.SUPABASE_ANON_KEY = 'test';
++  api = require('../dist/app').app.listen(0);
++  base = `http://127.0.0.1:${api.address().port}/api/v1/auth/`;
++});
++test.after(() => { api.close(); fake.close(); });
++
++const post = (p, body, cookie) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie && { cookie }) }, body: JSON.stringify(body ?? {}) });
++const code = async (r) => (await r.json()).error.code;
++
++test('register: success, taken email, short password', async () => {
++  const u = { email: 'a@x.com', password: 'password123', displayName: 'A' };
++  assert.equal((await post('register', u)).status, 201);
++  assert.equal(await code(await post('register', { ...u, email: 'taken@x.com' })), 'EMAIL_TAKEN');
++  assert.equal(await code(await post('register', { ...u, password: 'short' })), 'VALIDATION_FAILED');
++});
++test('login: sets cookies and creates profile and settings rows', async () => {
++  const r = await post('login', { email: 'a@x.com', password: 'password123' });
++  assert.equal(r.status, 200);
++  assert.ok(r.headers.getSetCookie().some((c) => c.startsWith('dotbeat_access=') && c.includes('HttpOnly')));
++  assert.ok(seen.some((s) => s.includes('/rest/v1/profiles')) && seen.some((s) => s.includes('/rest/v1/user_settings')));
++  assert.equal(await code(await post('login', { email: 'a@x.com', password: 'wrong' })), 'INVALID_CREDENTIALS');
++});
++test('me needs a cookie', async () => {
++  assert.equal((await fetch(base + 'me')).status, 401);
++  assert.equal((await fetch(base + 'me', { headers: { cookie: `dotbeat_access=${session.access_token}` } })).status, 200);
++});
++test('logout works with only the refresh cookie', async () => {
++  assert.equal((await post('logout', {}, 'dotbeat_refresh=r1')).status, 204);
++  assert.ok(seen.some((s) => s.includes('/auth/v1/logout?scope=local')));
++});
++test('reset password: bad link, then success', async () => {
++  assert.equal(await code(await post('reset-password', { token: 'bad', password: 'password123' })), 'TOKEN_INVALID_OR_EXPIRED');
++  assert.equal((await post('reset-password', { token: 'good', password: 'password123' })).status, 200);
++});
++test('refresh: rotates, and an outage does not clear cookies', async () => {
++  assert.equal((await post('refresh', {}, 'dotbeat_refresh=r1')).status, 200);
++  const r = await post('refresh', {}, 'dotbeat_refresh=outage');
++  assert.ok(r.status >= 500);
++  assert.equal(r.headers.getSetCookie().length, 0);
++});
++test('parallel login guesses are rate limited', async () => {
++  const all = await Promise.all(Array.from({ length: 40 }, () => post('login', { email: 'a@x.com', password: 'wrong' })));
++  assert.ok(all.filter((r) => r.status === 429).length >= 20);
++});

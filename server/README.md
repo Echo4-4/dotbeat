@@ -1,24 +1,36 @@
-# DotBeat auth service (v0.1)
-
-Auth endpoints from the team spec, using an in-memory store so you can run and test
-the flows before the database is ready.
+# DotBeat API (v0.2, auth on Supabase)
 
 ## Run
     npm install
-    npm run dev                       # builds and starts on :4000
-    COOKIE_SECURE=false npm run dev   # only for plain http local testing
+    cp .env.example .env    # project URL and anon key; COOKIE_SECURE=false for local http only
+    npm run dev
+    npm test                # runs against a fake Supabase
 
-Verification emails are printed to the console as `[dev] verification token ...`.
-Replace that log line with an email send before launch.
+## Routes (all under /api/v1/auth)
+| Method and path | Body | Success |
+|---|---|---|
+| POST /register | email, password (8-72), displayName (1-50) | 201 `{user}` |
+| POST /verify-email | token | 200 `{ok}` |
+| POST /resend-verification | email | 200 `{ok}` |
+| POST /login | email, password, keepSignedIn | 200 `{user}` + cookies |
+| POST /refresh | cookie | 200 `{ok}` + new cookies |
+| POST /logout, /logout-all | cookie | 204 |
+| POST /forgot-password | email | 200 `{ok}` |
+| POST /reset-password | token, password | 200 `{ok}` |
+| GET /me | cookie | 200 `{user}` |
 
-## Implemented
-register, verify-email, login (lockout after 5 failures for 15 min), refresh (rotation,
-reuse detection revokes the whole session family), logout, logout-all, me.
+`user` is `{id, email, displayName, emailVerified}`. Errors are `{error:{code,message}}`.
 
-## Not yet implemented (next)
-- PostgreSQL store (replace the MemoryStore methods in src/store.ts)
-- forgot-password / reset-password
-- Google and Apple OAuth routes
-- Redis rate limits (spec table in the auth spec)
-- Argon2id (swap the two functions in src/password.ts)
-- CORS configuration for the front-end origin
+## Changes from v0.1
+- User IDs are Supabase UUIDs (no `usr_` prefix).
+- The 5-failure lockout (423) is replaced by a limit of 20 auth requests per 15 minutes per address (429).
+
+## Supabase settings needed
+- Turn email confirmation on.
+- Email links must carry the token hash: `{{ .SiteURL }}/#/verify?token={{ .TokenHash }}` for sign-up and `{{ .SiteURL }}/#/reset?token={{ .TokenHash }}` for recovery.
+- Frontend needs those two routes, and must be served from the same origin as the API.
+
+## Before launch
+- Supabase's own rate limits see this server's address for every user; check them under load.
+- The rate limit here is in memory, so use a shared store if running more than one server.
+- An access token stays valid for direct database calls until it expires, even after logout.
