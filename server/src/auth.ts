@@ -31,9 +31,12 @@ auth.post('/register', async (req, res) => {
 auth.post('/verify-email', async (req, res) => {
   const { token } = req.body ?? {};
   if (typeof token !== 'string' || !token) fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
-  const { error } = await supabase().auth.verifyOtp({ token_hash: token, type: 'email' });
+  const { data, error } = await supabase().auth.verifyOtp({ token_hash: token, type: 'email' });
   if (error) authFail(error);
-  res.json({ ok: true });
+  if (!data.session || !data.user) fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
+  await ensureRows(data.user, data.session.access_token);
+  setCookies(res, data.session, false);
+  res.json({ user: publicUser(data.user) });
 });
 
 auth.post('/resend-verification', async (req, res) => {
