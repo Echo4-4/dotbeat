@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authFail, fail, isOutage } from './errors';
-import { clearCookies, ensureRows, publicUser, requireUser, setCookies } from './session';
+import { clearCookies, ensureRows, requireUser, setCookies, userWithName } from './session';
 import { supabase } from './supabase';
 
 export const auth = Router();
@@ -35,7 +35,7 @@ auth.post('/verify-email', async (req, res) => {
   if (!data.session || !data.user) fail(400, 'TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.');
   await ensureRows(data.user, data.session.access_token);
   setCookies(res, data.session, false);
-  res.json({ user: publicUser(data.user) });
+  res.json({ user: await userWithName(data.user, data.session.access_token) });
 });
 
 auth.post('/resend-verification', async (req, res) => {
@@ -51,7 +51,7 @@ auth.post('/login', async (req, res) => {
   if (error) authFail(error);
   await ensureRows(data.user, data.session.access_token);
   setCookies(res, data.session, keepSignedIn === true);
-  res.json({ user: publicUser(data.user) });
+  res.json({ user: await userWithName(data.user, data.session.access_token) });
 });
 
 auth.post('/refresh', async (req, res) => {
@@ -113,6 +113,6 @@ auth.post('/reset-password', async (req, res) => {
 });
 
 auth.get('/me', async (req, res) => {
-  const { user } = await requireUser(req);
-  res.json({ user: publicUser(user) });
+  const { user, token } = await requireUser(req);
+  res.json({ user: await userWithName(user, token) });
 });
