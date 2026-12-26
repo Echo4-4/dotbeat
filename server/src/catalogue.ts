@@ -30,7 +30,7 @@ export const song = (s: SongRow) => ({
   coverUrl: s.cover_url, artist: s.artists,
 });
 
-function positiveInt(value: unknown, name: string) {
+export function positiveInt(value: unknown, name: string) {
   if (typeof value !== 'string' || !/^[1-9]\d{0,14}$/.test(value)) {
     fail(400, 'VALIDATION_FAILED', `${name} must be a positive whole number.`);
   }

@@ -6,6 +6,7 @@ import { auth } from './auth';
 import { catalogue } from './catalogue';
 import { search } from './search';
 import { profile } from './profile';
+import { likes } from './likes';
 import { site } from './site';
 import { ApiError } from './errors';
 
@@ -32,6 +33,7 @@ app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search', '/api/v1/me'], br
 app.use('/api/v1', catalogue);
 app.use('/api/v1', search);
 app.use('/api/v1', profile);
+app.use('/api/v1', likes);
 app.use(site);
 
 // Serve the frontend from the same origin. Only these paths are public: never the whole repo, which holds server/.env.
