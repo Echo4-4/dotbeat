@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix server",
+  "buildCommand": "npm run build --prefix server && rm -rf public && mkdir public && cp -r index.html logo.png css js public/",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
+}
