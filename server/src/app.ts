@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import { auth } from './auth';
 import { catalogue } from './catalogue';
 import { search } from './search';
+import { site } from './site';
 import { ApiError } from './errors';
 
 export const app = express();
@@ -28,6 +29,7 @@ const browseLimiter = rateLimit({
 app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search'], browseLimiter);
 app.use('/api/v1', catalogue);
 app.use('/api/v1', search);
+app.use(site);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ApiError) {

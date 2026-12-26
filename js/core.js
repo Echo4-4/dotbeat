@@ -123,6 +123,7 @@
   DB.arArt = (a, cls) => DB.A(a.art, a.c1, a.c2, cls);
   DB.uArt = (u, cls) => DB.A("person", u.c1 || "#220a10", u.color, cls);
   DB.me = () => DB.D.user;
+  DB.handleCity = (u) => [u.handle && "@" + u.handle, u.city].filter(Boolean).map(DB.esc).join(" · ");
   DB.meArt = (cls) => DB.A("person", "#0b3b30", "#2ad49a", cls);
   DB.user = (id) => (id === "jordan" || id === DB.D.user.handle ? { ...DB.D.user, id: "jordan", me: true } : DB.pp[id]);
 
@@ -140,6 +141,8 @@
   const KEY = "dotbeat.state.v1";
   const defaults = () => ({
     session: false,
+    user: null,
+    demo: false,
     liked: ["velvet-static", "neon-prayer", "runaway-frequency", "low-tide-hearts", "satellite-love", "glass-garden", "midnight-in-lagos", "slow-burn"],
     savedAlbums: ["afterglow-district", "salt-silver", "greenhouse", "island-hours", "wide-open", "embers"],
     savedPlaylists: ["late-night-drive", "focus-flow", "afro-sunsets", "gym-mode", "sunday-reset"],
