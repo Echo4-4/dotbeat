@@ -1,7 +1,7 @@
 /* DotBeat demo data, loaded directly by index.html with a <script> tag so the
    app runs by just opening the page: no server needed. */
 window.DOTBEAT_DATA = /*DATA-START*/{
-  "user": { "id": "jordan", "name": "Jordan Hale", "handle": "jordanhale", "email": "jordan.hale@email.com", "city": "Lagos", "bio": "Synth-soul & Afro-fusion head. Playlists for late drives.", "color": "#2ad49a", "c1": "#0b3b30", "plan": "premium", "followers": 248, "following": 131, "hours": 1940, "streak": 38, "minutes": 48920 },
+  "user": { "id": "jordan", "name": "Jordan Hale", "handle": "jordanhale", "email": "jordan.hale@email.com", "city": "Lagos", "bio": "Synth-soul & Afro-fusion head. Playlists for late drives.", "color": "#2ad49a", "c1": "#0b3b30", "followers": 248, "following": 131, "hours": 1940, "streak": 38, "minutes": 48920 },
 
   "artists": [
     { "id": "nova-reyes", "name": "Nova Reyes", "art": "hp", "c1": "#0a2a33", "c2": "#2aa8b8", "listeners": 8412330, "rank": 42, "verified": true, "city": "Los Angeles", "genres": ["Synth-soul", "Alt R&B"], "bio": "Nova Reyes makes neon-lit synth soul for late nights and long drives. Her third album, Afterglow District, was written entirely between 2 and 5 a.m." },
@@ -184,18 +184,10 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   ],
 
   "faqs": [
-    ["How do I download songs for offline listening?", "Tap the download icon on any playlist or album. Downloads are available on Premium and appear in Library → Downloads."],
+    ["How do I download songs for offline listening?", "Tap the download icon on any playlist or album. Your downloads appear in Library → Downloads."],
     ["Can I listen with friends at the same time?", "Yes. Start a Listening Room from the Social tab, share the invite link, and everyone hears the same song at the same moment, with live chat."],
     ["How do I reduce animations?", "Go to Settings → Motion & accessibility. Choose the Reduced motion preset or fine-tune each type of animation."],
-    ["How do I cancel or change my plan?", "Open Settings → Subscription. You can switch plans or cancel at any time; you keep Premium until the end of the billing period."],
     ["Why does my Rewind look different from my friend's?", "Rewind is built from your own listening history over the year, so every Rewind is unique."]
-  ],
-
-  "plans": [
-    { "id": "free", "name": "Free", "price": 0, "features": ["Shuffle play", "Ad-supported", "Standard audio"] },
-    { "id": "premium", "name": "Premium", "price": 5.99, "features": ["Ad-free listening", "Offline downloads", "High-quality audio", "Listening rooms"] },
-    { "id": "duo", "name": "Duo", "price": 7.99, "features": ["2 Premium accounts", "Shared Duo Mix", "Everything in Premium"] },
-    { "id": "family", "name": "Family", "price": 9.99, "features": ["Up to 6 accounts", "Parental controls", "Everything in Premium"] }
   ],
 
   "lyrics": {

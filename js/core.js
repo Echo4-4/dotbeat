@@ -156,7 +156,6 @@
     cart: [],
     reminders: [],
     challengesJoined: ["afro-week", "new-artists", "streak-50"],
-    plan: "premium",
     settings: {
       theme: "dark", quality: "high", crossfade: 4, autoplay: true, normalize: true, explicit: true, gapless: true,
       privateSession: false, showActivity: true, publicPlaylists: true, shareListening: true, dataSaver: false,

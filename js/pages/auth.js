@@ -27,7 +27,7 @@
 
   DB.page("signup", {
     title: "Sign up", bare: true,
-    render: () => `<div class="auth">${collage("Your sound<br>starts here.", "Create a free account. Upgrade to Premium anytime for offline listening and listening rooms.")}
+    render: () => `<div class="auth">${collage("Your sound<br>starts here.", "Create a free account and enjoy offline listening, listening rooms and more.")}
       <form class="fm" data-form="signup">${logo}
         <h1>Create your account</h1><p class="mist">It takes less than a minute.</p>
         ${sso}

@@ -103,7 +103,7 @@
         <form class="in" data-form="people-search" role="search" style="max-width:560px">${ic("search", 18)}<input name="q" value="${esc(q.q || "")}" placeholder="Search by name, @handle or city" aria-label="Search people" autocomplete="off"><button class="btn sm">Search</button></form>
         ${term ? `<p class="mist" style="margin-bottom:10px">${list.length} people matching “${esc(q.q)}”</p>` : `<h2 style="margin:6px 0 12px">Suggested for you</h2>`}
         <div class="grid g2" data-reveal>${list.map((u) => U.person(u, { sub: esc(u.city) })).join("") || U.empty("users", "No one found", "Try a different name.", `<a class="btn" href="#/people">Clear search</a>`)}</div>
-        <div class="box row gap wrap" style="margin-top:22px"><div class="f"><b>Invite friends to DotBeat</b><p class="mist sm">Share your profile link. When they join you'll both get a week of Premium.</p></div><button class="btn" data-act="share" data-url="#/profile" data-title="my DotBeat profile">${ic("link", 16)}Share invite</button></div>`, { crumbs: [["Social", "#/social"], ["Find people"]] });
+        <div class="box row gap wrap" style="margin-top:22px"><div class="f"><b>Invite friends to DotBeat</b><p class="mist sm">Share your profile link.</p></div><button class="btn" data-act="share" data-url="#/profile" data-title="my DotBeat profile">${ic("link", 16)}Share invite</button></div>`, { crumbs: [["Social", "#/social"], ["Find people"]] });
     }
   });
 

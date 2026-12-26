@@ -1,4 +1,4 @@
-/* Profile, Settings (account, privacy, playback, notifications, appearance, motion & accessibility, data), Subscription */
+/* Profile, Settings (account, privacy, playback, notifications, appearance, motion & accessibility, data) */
 (function () {
   const DB = window.DB, ic = DB.ic, esc = DB.esc, U = DB.ui;
 
@@ -6,17 +6,17 @@
   DB.page("profile", {
     title: "Profile", nav: "", tab: "profile",
     render: () => {
-      const me = DB.me(), plan = DB.D.plans.find((p) => p.id === DB.S.plan);
+      const me = DB.me();
       const mine = [...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => p.owner === "jordan")];
       const earned = DB.D.badges.filter((b) => b.earned);
-      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE · ${esc(plan.name.toUpperCase())}</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
+      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
           <div class="row gap wrap" style="margin-top:12px"><button class="btn sm" onclick="DB.modal(DB.ui.profileForm())">${ic("pen", 15)}Edit profile</button><button class="ico" data-act="share" data-url="#/profile" data-title="my profile" aria-label="Share profile">${ic("share", 16)}</button><a class="ico" href="#/settings" aria-label="Settings">${ic("gear", 16)}</a></div></div>
           <a href="#/social">${U.stat("Followers", me.followers, true)}</a><a href="#/social/following">${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}</a>${U.stat("Day streak", me.streak + " 🔥")}</div>
         <div class="stats" data-reveal><a class="kpi" href="#/rewind"><span class="mist sm">Minutes this year</span><b data-count="${DB.num(me.minutes)}">0</b><span class="up">Top 2% of listeners · See Rewind</span></a><a class="kpi" href="#/liked"><span class="mist sm">Liked songs</span><b>${DB.S.liked.length}</b><span class="mist sm">Open Liked Songs</span></a><a class="kpi" href="#/badges"><span class="mist sm">Badges</span><b>${earned.length} / ${DB.D.badges.length}</b><span class="mist sm">View all</span></a><a class="kpi" href="#/leaderboard"><span class="mist sm">Leaderboard</span><b>#14</b><span class="up">▲ 3 this week</span></a></div>
         ${U.shead("Your playlists", "#/library?f=playlists")}${U.cards(mine.map((p) => U.tile("playlist", p)))}
         ${U.shead("Top artists this month", "#/artists")}${U.cards(DB.S.followArtists.map((id) => DB.ar[id]).map((a) => U.tile("artist", a)))}
         ${U.shead("Badges", "#/badges")}<div class="badges" data-reveal>${earned.map((b) => `<button class="bdg" data-act="badge" data-id="${b.id}"><span class="medal">${ic(b.icon, 34)}</span><b>${esc(b.name)}</b><span class="mist sm">${b.date}</span></button>`).join("")}</div>
-        <div class="grid g2" style="margin-top:22px"><a class="box row gap" href="#/dashboard"><span class="rb">${ic("chart", 18)}</span><div class="f"><b>Artist dashboard</b><div class="mist sm">Preview the creator tools</div></div>${ic("chevr", 16)}</a><a class="box row gap" href="#/subscription"><span class="rb">${ic("card", 18)}</span><div class="f"><b>${esc(plan.name)} plan</b><div class="mist sm">Manage subscription</div></div>${ic("chevr", 16)}</a></div>`);
+        <div style="margin-top:22px"><a class="box row gap" href="#/dashboard"><span class="rb">${ic("chart", 18)}</span><div class="f"><b>Artist dashboard</b><div class="mist sm">Preview the creator tools</div></div>${ic("chevr", 16)}</a></div>`);
     },
     after: (v) => { const s = DB.$(".sb>svg.art", v); if (s) s.style.cssText = "width:120px;height:120px;border-radius:50%;border:3px solid var(--red)"; }
   });
@@ -38,7 +38,6 @@
       ${row("Password", "Last changed 3 months ago", `<a class="btn o sm" href="#/forgot">Change password</a>`)}
       ${row("Language", "Used across the app", `<div class="in" style="margin:0;width:180px;height:42px"><select aria-label="Language" onchange="DB.S.settings.language=this.value;DB.save();DB.toast('Language saved')">${["English", "Français", "Yorùbá", "Español", "Português"].map((l) => `<option ${S().language === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sm">Save changes</button></div></form></div>
-      <div class="box" style="margin-top:16px"><h2>Plan</h2>${row(DB.D.plans.find((p) => p.id === DB.S.plan).name, "Manage billing, payment method and receipts", `<a class="btn sm" href="#/subscription">Manage</a>`)}</div>
       <div class="box" style="margin-top:16px"><h2>Session</h2>${row("Log out", "Log out of DotBeat on this device", `<button class="btn o sm" data-act="logout">${ic("out", 15)}Log out</button>`)}${row("Close account", "Permanently delete your account and data", `<a class="btn o sm" href="#/help">Contact support</a>`)}</div>`; },
     privacy: () => `<div class="box"><h2>Privacy</h2>
       ${row("Private session", "Hide what you're playing from followers for this session", tog("privateSession", "Private session"))}
@@ -99,19 +98,4 @@
   };
   DB.page("settings", settingsPage);
   DB.page("settings/:section", settingsPage);
-
-  /* ---------- Subscription / Billing ---------- */
-  DB.page("subscription", {
-    title: "Subscription", nav: "",
-    render: () => {
-      const cur = DB.D.plans.find((p) => p.id === DB.S.plan);
-      const inv = [["Dec 1, 2026", cur.price], ["Nov 1, 2026", cur.price], ["Oct 1, 2026", cur.price]];
-      return U.wrap(`<h1>Subscription</h1><p class="mist">You're on <b style="color:var(--tx)">${esc(cur.name)}</b>${cur.price ? ` · $${cur.price}/month · renews Jan 1, 2027` : " · ad-supported"}</p>
-        <div class="plans" style="margin-top:20px" data-reveal>${DB.D.plans.map((p) => `<div class="plan ${p.id === DB.S.plan ? "on" : ""}"><div class="row jb"><b style="font-size:18px">${esc(p.name)}</b>${p.id === DB.S.plan ? `<span class="chip red">Current</span>` : p.id === "premium" ? `<span class="chip">Popular</span>` : ""}</div><div><b style="font-size:28px">$${p.price}</b><span class="mist">/month</span></div><ul>${p.features.map((f) => `<li>${ic("ok", 14)}${esc(f)}</li>`).join("")}</ul>${p.id === DB.S.plan ? `<button class="btn o block" disabled>Your plan</button>` : `<button class="btn block ${p.price < cur.price ? "o" : ""}" data-act="plan" data-id="${p.id}">${p.price > cur.price ? "Upgrade" : p.price === 0 ? "Downgrade" : "Switch"}</button>`}</div>`).join("")}</div>
-        <div class="two" style="margin-top:24px">
-          <div class="box"><h2 style="margin-bottom:6px">Payment method</h2><div class="setrow"><div class="row gap">${ic("card", 22)}<div><b>Visa •••• 4242</b><div class="mist sm">Expires 08/28</div></div></div><button class="btn o sm" data-act="edit-card">Update</button></div><div class="setrow"><span class="mist">Next payment</span><b>${cur.price ? `$${cur.price} on Jan 1, 2027` : "None"}</b></div></div>
-          <div class="box"><h2 style="margin-bottom:6px">Billing history</h2>${cur.price ? inv.map(([d, a]) => `<div class="setrow"><div><b>${d}</b><div class="mist sm">${esc(cur.name)} · Paid</div></div><button class="btn o sm" data-act="invoice" data-d="${d}" data-a="${a}">${ic("file", 14)}Receipt</button></div>`).join("") : `<p class="mist">No payments yet.</p>`}</div></div>
-        <p class="mist sm" style="margin-top:16px">Questions about billing? <a class="see" href="#/help">Visit Help</a> · <a class="see" href="#/terms">Subscription terms</a></p>`, { crumbs: [["Profile", "#/profile"], ["Subscription"]] });
-    }
-  });
 })();
