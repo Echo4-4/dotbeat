@@ -41,10 +41,14 @@ test.after(() => { api.close(); fake.closeAllConnections(); fake.close(); });
 const post = (p, body, cookie) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie && { cookie }) }, body: JSON.stringify(body ?? {}) });
 const code = async (r) => (await r.json()).error.code;
 
-test('register: success, taken email, short password', async () => {
+test('register: new and existing emails get the same answer', async () => {
   const u = { email: 'a@x.com', password: 'password123', displayName: 'A' };
-  assert.equal((await post('register', u)).status, 201);
-  assert.equal(await code(await post('register', { ...u, email: 'taken@x.com' })), 'EMAIL_TAKEN');
+  const fresh = await post('register', u);
+  const taken = await post('register', { ...u, email: 'taken@x.com' });
+  assert.equal(fresh.status, 201);
+  assert.equal(taken.status, 201);
+  assert.deepEqual(await fresh.json(), { ok: true });
+  assert.deepEqual(await taken.json(), { ok: true });
   assert.equal(await code(await post('register', { ...u, password: 'short' })), 'VALIDATION_FAILED');
 });
 test('login: sets cookies and creates profile and settings rows', async () => {
@@ -96,3 +100,4 @@ test('parallel login guesses are rate limited', async () => {
   const all = await Promise.all(Array.from({ length: 40 }, () => post('login', { email: 'a@x.com', password: 'wrong' })));
   assert.ok(all.filter((r) => r.status === 429).length >= 20);
 });
+

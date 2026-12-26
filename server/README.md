@@ -9,7 +9,7 @@
 ## Routes (all under /api/v1/auth)
 | Method and path | Body | Success |
 |---|---|---|
-| POST /register | email, password (8-72), displayName (1-50) | 201 `{user}` |
+| POST /register | email, password (8-72), displayName (1-50) | 201 `{ok}`, same for new and existing emails |
 | POST /verify-email | token | 200 `{ok}` |
 | POST /resend-verification | email | 200 `{ok}` |
 | POST /login | email, password, keepSignedIn | 200 `{user}` + cookies |
