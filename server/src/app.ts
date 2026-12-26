@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { auth } from './auth';
 import { catalogue } from './catalogue';
 import { search } from './search';
+import { profile } from './profile';
 import { site } from './site';
 import { ApiError } from './errors';
 
@@ -27,9 +28,10 @@ const browseLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' } },
 });
-app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search'], browseLimiter);
+app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search', '/api/v1/me'], browseLimiter);
 app.use('/api/v1', catalogue);
 app.use('/api/v1', search);
+app.use('/api/v1', profile);
 app.use(site);
 
 // Serve the frontend from the same origin. Only these paths are public: never the whole repo, which holds server/.env.

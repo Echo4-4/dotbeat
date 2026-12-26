@@ -29,6 +29,13 @@ export const publicUser = (u: User) => ({
   emailVerified: Boolean(u.email_confirmed_at),
 });
 
+// The name saved in profiles wins over the one given at sign-up. A failed read never blocks sign-in.
+export async function userWithName(u: User, token: string) {
+  const { data, error } = await supabase(token).from('profiles').select('display_name').eq('user_id', u.id).maybeSingle();
+  if (error) console.error('userWithName', error.code, error.message);
+  return { ...publicUser(u), displayName: data?.display_name || publicUser(u).displayName };
+}
+
 // Use this on every protected route. `db` acts as the signed-in user, so database rules apply.
 export async function requireUser(req: Request) {
   const token = req.cookies?.dotbeat_access;
