@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authFail, fail } from './errors';
+import { authFail, fail, isOutage } from './errors';
 import { clearCookies, ensureRows, publicUser, requireUser, setCookies } from './session';
 import { supabase } from './supabase';
 
@@ -38,7 +38,7 @@ auth.post('/verify-email', async (req, res) => {
 
 auth.post('/resend-verification', async (req, res) => {
   const { error } = await supabase().auth.resend({ type: 'signup', email: checkEmail(req.body?.email) });
-  if (error?.status === 429) authFail(error);
+  if (error && (error.status === 429 || isOutage(error))) authFail(error);
   res.json({ ok: true }); // same answer whether or not the account exists
 });
 
@@ -58,7 +58,7 @@ auth.post('/refresh', async (req, res) => {
     ? await supabase().auth.refreshSession({ refresh_token: token })
     : { data: null, error: null };
   // A Supabase outage must not sign people out.
-  if (error && (error.status === 429 || !error.status || error.status >= 500)) authFail(error);
+  if (error && (error.status === 429 || isOutage(error))) authFail(error);
   if (!data?.session) { clearCookies(res); fail(401, 'SESSION_REVOKED', 'Please sign in again.'); }
   setCookies(res, data.session, req.cookies?.dotbeat_keep === '1');
   res.json({ ok: true });
@@ -92,7 +92,7 @@ auth.post('/logout-all', async (req, res) => {
 
 auth.post('/forgot-password', async (req, res) => {
   const { error } = await supabase().auth.resetPasswordForEmail(checkEmail(req.body?.email));
-  if (error?.status === 429) authFail(error);
+  if (error && (error.status === 429 || isOutage(error))) authFail(error);
   res.json({ ok: true });
 });
 

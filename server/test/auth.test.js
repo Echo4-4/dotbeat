@@ -11,6 +11,8 @@ const fake = http.createServer((req, res) => {
   req.on('data', (d) => (body += d));
   req.on('end', () => {
     seen.push(`${req.method} ${req.url}`);
+    // "hang" anywhere in the request means Supabase never answers.
+    if (`${req.url} ${body} ${req.headers.authorization}`.includes('hang')) return;
     const send = (s, j) => { res.writeHead(s, { 'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01' }); res.end(j ? JSON.stringify(j) : ''); };
     if (req.url.startsWith('/auth/v1/token')) {
       if (body.includes('outage')) return send(503, {});
@@ -30,10 +32,11 @@ test.before(async () => {
   await new Promise((r) => fake.listen(0, r));
   process.env.SUPABASE_URL = `http://127.0.0.1:${fake.address().port}`;
   process.env.SUPABASE_ANON_KEY = 'test';
+  process.env.SUPABASE_TIMEOUT_MS = '500';
   api = require('../dist/app').app.listen(0);
   base = `http://127.0.0.1:${api.address().port}/api/v1/auth/`;
 });
-test.after(() => { api.close(); fake.close(); });
+test.after(() => { api.close(); fake.closeAllConnections(); fake.close(); });
 
 const post = (p, body, cookie) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie && { cookie }) }, body: JSON.stringify(body ?? {}) });
 const code = async (r) => (await r.json()).error.code;
@@ -68,6 +71,26 @@ test('refresh: rotates, and an outage does not clear cookies', async () => {
   const r = await post('refresh', {}, 'dotbeat_refresh=outage');
   assert.ok(r.status >= 500);
   assert.equal(r.headers.getSetCookie().length, 0);
+});
+test('a hanging Supabase gives 503 quickly and keeps the user signed in', async () => {
+  const cases = {
+    login: () => post('login', { email: 'hang@x.com', password: 'password123' }),
+    me: () => fetch(base + 'me', { headers: { cookie: 'dotbeat_access=hang' } }),
+    refresh: () => post('refresh', {}, 'dotbeat_refresh=hang'),
+    logout: () => post('logout', {}, 'dotbeat_refresh=hang'),
+    forgot: () => post('forgot-password', { email: 'hang@x.com' }),
+    resend: () => post('resend-verification', { email: 'hang@x.com' }),
+  };
+  for (const [name, run] of Object.entries(cases)) {
+    const started = Date.now();
+    const r = await run();
+    assert.equal(r.status, 503, name);
+    assert.equal(await code(r), 'UNAVAILABLE', name);
+    assert.equal(r.headers.getSetCookie().length, 0, name);
+    const ms = Date.now() - started;
+    console.log(name, ms, 'ms');
+    assert.ok(ms < 3000, `${name} took ${ms} ms`);
+  }
 });
 test('parallel login guesses are rate limited', async () => {
   const all = await Promise.all(Array.from({ length: 40 }, () => post('login', { email: 'a@x.com', password: 'wrong' })));
