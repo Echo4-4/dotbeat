@@ -43,6 +43,11 @@
 Lists take `limit` (default 20, max 50) and `cursor`, and return `{ items, nextCursor }`.
 `duration` is in seconds; `durationText` is the readable form (`3:42`, `1:02:05`).
 
+## Liked songs (sign-in required)
+
+- `GET /api/v1/me/likes` (newest first, takes `limit` and `cursor`)
+- `PUT` and `DELETE /api/v1/me/likes/:songId`
+
 ## Search (no sign-in needed)
 
 - `GET /api/v1/search?q=ada&type=songs` (song titles, the default) or `type=artists` (artist names)
