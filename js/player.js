@@ -1,80 +1,127 @@
-/* DotBeat player: queue, playback clock, visualizer signal.
-   There is no audio backend yet, so playback is simulated on a clock; every UI
-   piece listens to DB.player events, so swapping in real <audio> later only
-   touches this file. */
+/* DotBeat player: queue, real audio, visualizer signal. Every UI piece listens to DB.player events. */
 (function () {
-  const DB = window.DB;
+  const DB = window.DB, audio = new Audio();
   const listeners = [];
+  let fails = 0, slow, counted = true;
   const P = (DB.player = {
-    queue: [], idx: 0, pos: 0, playing: false, shuffle: false, repeat: "all", vol: 0.7, muted: false,
-    ctx: { type: "playlist", id: "late-night-drive", title: "Late Night Drive" },
-    beat: 0,
+    queue: [], idx: 0, pos: 0, playing: false, loading: false, shuffle: false, repeat: "off", vol: 0.7, muted: false,
+    ctx: { key: "", title: "" }, // what is playing: a list key like "playlist:abc", see DB.music.list
+    beat: 0, audio,
     on(fn) { listeners.push(fn); },
     emit(kind) { listeners.forEach((f) => f(kind)); },
-    get cur() { return DB.tr ? DB.tr[P.queue[P.idx]] : undefined; },
+    get cur() { return DB.tr[P.queue[P.idx]]; },
+    get frac() { const t = P.cur; return !t ? 0 : t.live ? 1 : Math.min(1, P.pos / t.dur); },
     get upNext() { return P.queue.slice(P.idx + 1); }
   });
 
-  P.init = function () {
-    const pl = DB.pl["late-night-drive"];
-    P.queue = ["velvet-static", ...pl.tracks.filter((t) => t !== "velvet-static")];
-    P.idx = 0;
-  };
+  /* ---------- Loading and playing the current song ---------- */
+  function start() {
+    const t = P.cur; if (!t) return;
+    P.pos = 0; P.playing = P.loading = true; counted = false;
+    audio.src = DB.music.src(t);
+    watch(); resume(); describe(t); extend(t);
+    P.emit("track");
+  }
+  function resume() {
+    audio.play().catch((e) => {
+      if (e.name !== "NotAllowedError") return; // a broken file is handled by the "error" event
+      P.playing = P.loading = false; P.emit("state"); DB.toast("Tap play to start the music");
+    });
+  }
+  /* give up on a song or station that doesn't start */
+  const watch = () => { clearTimeout(slow); slow = setTimeout(() => { if (P.playing && P.loading) broken(); }, 25000); };
+  function broken() {
+    const t = P.cur; if (!t || !P.playing) return;
+    clearTimeout(slow); audio.pause(); fails++;
+    if (!navigator.onLine || t.live || fails >= 3 || P.idx >= P.queue.length - 1) {
+      P.playing = P.loading = false; fails = 0; P.emit("state");
+      return DB.toast(!navigator.onLine ? "You're offline" : t.live ? `<b>${DB.esc(t.title)}</b> isn't on air right now` : `<b>${DB.esc(t.title)}</b> couldn't be played`);
+    }
+    DB.toast(`<b>${DB.esc(t.title)}</b> couldn't be played, so we skipped it`);
+    P.next(true);
+  }
+  /* last song of a list: line up similar songs so the music goes on */
+  function extend(t) {
+    if (t.live || !DB.S.settings.autoplay || P.repeat !== "off" || P.idx < P.queue.length - 1) return;
+    DB.music.mix(t.artist).then((ids) => {
+      if (P.cur !== t || P.idx < P.queue.length - 1) return;
+      P.queue.push(...ids.filter((id) => DB.music.ok(id) && !P.queue.includes(id)).slice(0, 20)); P.emit("queue");
+    }, () => {});
+  }
+  audio.addEventListener("playing", () => {
+    if (!P.cur) return;
+    P.loading = false; P.playing = true; fails = 0; clearTimeout(slow);
+    if (!counted) { counted = true; if (!P.cur.live) P.remember(P.cur.id); }
+    P.emit("state");
+  });
+  audio.addEventListener("waiting", () => { if (P.playing) { P.loading = true; watch(); P.emit("state"); } });
+  audio.addEventListener("timeupdate", () => { if (P.cur && !P.loading) { P.pos = audio.currentTime; P.emit("tick"); } });
+  audio.addEventListener("durationchange", () => { if (P.cur && !P.cur.live && isFinite(audio.duration)) P.cur.dur = audio.duration; });
+  audio.addEventListener("ended", () => { if (P.playing) P.next(true); });
+  audio.addEventListener("error", broken);
+  /* paused by the device: headphones unplugged, a phone call */
+  audio.addEventListener("pause", () => { if (P.playing && !P.loading && !audio.ended && audio.paused) { P.playing = false; P.emit("state"); } });
 
-  /* play a track inside a context list (playlist, album, artist top songs ...) */
+  /* ---------- Controls ---------- */
+  /* play a song inside a list; ctx says which list */
   P.play = function (id, list, ctx) {
     if (list && list.length) {
       P.queue = list.slice();
-      if (P.shuffle) { const rest = P.queue.filter((x) => x !== id).sort(() => Math.random() - 0.5); P.queue = [id, ...rest]; }
+      if (P.shuffle) P.queue = [id, ...P.queue.filter((x) => x !== id).sort(() => Math.random() - 0.5)];
       P.idx = Math.max(0, P.queue.indexOf(id));
-    } else if (!P.queue.includes(id)) { P.queue.splice(P.idx + 1, 0, id); P.idx++; }
+      P.ctx = ctx || { key: "", title: "" };
+    } else if (!P.queue.includes(id)) { P.queue.splice(P.idx + 1, 0, id); P.idx = P.queue.indexOf(id); }
     else P.idx = P.queue.indexOf(id);
-    if (ctx) P.ctx = ctx;
-    P.pos = 0; P.playing = true;
-    P.remember(id);
-    P.emit("track");
+    start();
   };
-  P.playList = (list, ctx, shuffle) => { if (shuffle !== undefined) P.shuffle = shuffle; const first = P.shuffle ? list[(Math.random() * list.length) | 0] : list[0]; P.play(first, list, ctx); };
-  P.toggle = () => { P.playing = !P.playing; P.emit("state"); };
+  P.playList = (list, ctx, shuffle) => { if (shuffle !== undefined) P.shuffle = shuffle; P.play(P.shuffle ? list[(Math.random() * list.length) | 0] : list[0], list, ctx); };
+  P.toggle = () => {
+    if (!P.cur) return DB.toast("Pick a song to play", "#/explore", "Explore");
+    P.playing = !P.playing;
+    if (!P.playing) { P.loading = false; clearTimeout(slow); audio.pause(); }
+    else if (P.cur.live || audio.error || !audio.src) return start(); // radio goes back to what's on air now
+    else { P.loading = audio.readyState < 3; watch(); resume(); }
+    P.emit("state");
+  };
   P.next = function (auto) {
-    if (P.repeat === "one" && auto) { P.pos = 0; P.emit("track"); return; }
+    if (P.repeat === "one" && auto) return start();
     if (P.idx < P.queue.length - 1) P.idx++;
-    else if (P.repeat === "all" || DB.S.settings.autoplay) P.idx = 0;
-    else { P.playing = false; P.emit("state"); return; }
-    P.pos = 0; P.remember(P.queue[P.idx]); P.emit("track");
+    else if (P.repeat === "all" && P.queue.length) P.idx = 0;
+    else { if (auto) { P.playing = P.loading = false; P.emit("state"); } return; }
+    start();
   };
-  P.prev = function () { if (P.pos > 5) P.pos = 0; else P.idx = Math.max(0, P.idx - 1); P.pos = 0; P.emit("track"); };
-  P.seek = (frac) => { P.pos = Math.max(0, Math.min(1, frac)) * P.cur.dur; P.emit("tick"); };
+  P.prev = function () { if (!P.cur) return; if ((P.pos > 5 || P.idx === 0) && !P.cur.live) return P.seek(0); P.idx = Math.max(0, P.idx - 1); start(); };
+  P.seek = (frac) => { const t = P.cur; if (!t || t.live) return; P.pos = Math.max(0, Math.min(1, frac)) * t.dur; audio.currentTime = P.pos; P.emit("tick"); };
+  P.stop = () => { P.playing = P.loading = false; clearTimeout(slow); audio.pause(); audio.removeAttribute("src"); P.queue = []; P.idx = P.pos = 0; P.ctx = { key: "", title: "" }; P.emit("track"); };
   P.setShuffle = () => { P.shuffle = !P.shuffle; P.emit("state"); };
   P.cycleRepeat = () => { P.repeat = { off: "all", all: "one", one: "off" }[P.repeat]; P.emit("state"); };
-  P.setVol = (v) => { P.vol = Math.max(0, Math.min(1, v)); P.muted = P.vol === 0; P.emit("state"); };
-  P.toggleMute = () => { P.muted = !P.muted; P.emit("state"); };
+  const applyVol = () => { audio.volume = P.vol; audio.muted = P.muted; P.emit("state"); };
+  P.setVol = (v) => { P.vol = Math.max(0, Math.min(1, v)); P.muted = P.vol === 0; applyVol(); };
+  P.toggleMute = () => { P.muted = !P.muted; applyVol(); };
+  audio.volume = P.vol;
   P.addToQueue = (id) => { P.queue.push(id); P.emit("queue"); };
   P.playNext = (id) => { P.queue.splice(P.idx + 1, 0, id); P.emit("queue"); };
   P.removeAt = (i) => { if (i === P.idx) return; P.queue.splice(i, 1); if (i < P.idx) P.idx--; P.emit("queue"); };
   P.move = (from, to) => { const [x] = P.queue.splice(from, 1); P.queue.splice(to, 0, x); if (from === P.idx) P.idx = to; else if (from < P.idx && to >= P.idx) P.idx--; else if (from > P.idx && to <= P.idx) P.idx++; P.emit("queue"); };
   P.clearUpNext = () => { P.queue = P.queue.slice(0, P.idx + 1); P.emit("queue"); };
   P.remember = (id) => { DB.S.plays[id] = (DB.S.plays[id] || 0) + 1; const h = DB.S.history; const i = h.indexOf(id); if (i >= 0) h.splice(i, 1); h.unshift(id); h.length = Math.min(h.length, 60); DB.save(); };
+  /* iPhones only allow sound that starts during the tap. Call this in the tap when the song list still has to load. */
+  P.unlock = () => { if (!audio.getAttribute("src")) { audio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; audio.play().catch(() => {}); } };
 
-  /* lyrics: synced line for the current position */
-  P.lyrics = (id) => DB.D.lyrics[id] || null;
-  P.lyricIndex = function () { const L = P.lyrics(P.cur.id); if (!L) return -1; return Math.min(L.length - 1, Math.floor((P.pos / P.cur.dur) * L.length)); };
+  /* ---------- Lock screen and headphone buttons ---------- */
+  const ms = navigator.mediaSession;
+  function describe(t) {
+    if (!ms || !window.MediaMetadata) return;
+    ms.metadata = new MediaMetadata({ title: t.title, artist: t.live ? "Live radio" : DB.ar[t.artist].name, artwork: t.img ? [{ src: t.img, sizes: "480x480" }] : [] });
+  }
+  if (ms) for (const [k, fn] of [["play", () => P.playing || P.toggle()], ["pause", () => P.playing && P.toggle()], ["nexttrack", () => P.next()], ["previoustrack", () => P.prev()], ["seekto", (d) => P.cur && P.seek(d.seekTime / P.cur.dur)]]) try { ms.setActionHandler(k, fn); } catch (e) { /* not supported here */ }
 
-  /* clock */
-  setInterval(() => {
-    if (!P.playing || !P.cur) return;
-    P.pos += 0.25;
-    if (P.pos >= P.cur.dur) P.next(true);
-    else P.emit("tick");
-  }, 250);
-
-  /* beat signal 0..1 for visualizers and reactive backgrounds (synced to bpm) */
-  let t0 = performance.now();
+  /* ---------- Visuals: a beat signal from the song's BPM (0..1) ---------- */
+  const t0 = performance.now();
   function frame(now) {
-    if (P.playing && P.cur) {
-      const spb = 60 / (P.cur.bpm || 100), t = (now - t0) / 1000;
-      const ph = (t % spb) / spb;
-      P.beat = Math.pow(1 - ph, 3);
+    if (P.playing && !P.loading && P.cur) {
+      const spb = 60 / P.cur.bpm, t = (now - t0) / 1000;
+      P.beat = Math.pow(1 - (t % spb) / spb, 3);
     } else P.beat *= 0.9;
     P.emit("frame");
     requestAnimationFrame(frame);

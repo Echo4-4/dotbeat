@@ -9,7 +9,7 @@
 .confetti{position:fixed;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:95}
 [data-magnet]{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
 html[data-hover=on] .card:hover,html[data-hover=on] .tile:hover .card{transform:translateY(-6px);box-shadow:0 18px 40px #0007,0 0 0 1px #ffffff14,0 0 34px color-mix(in srgb,var(--red) 30%,transparent)}
-html[data-hover=on] .it:hover svg.art{transform:translateY(-5px);box-shadow:0 16px 36px #0007,0 0 28px #ff3b4733}
+html[data-hover=on] .it:hover :is(svg,img).art{transform:translateY(-5px);box-shadow:0 16px 36px #0007,0 0 28px #ff3b4733}
 html[data-hover=on] .g:hover{transform:translateY(-4px) rotate(-1deg)}
 html[data-hover=on] .person:hover,html[data-hover=on] .feed-item:hover,html[data-hover=on] .chal:hover,html[data-hover=on] .bdg:hover,html[data-hover=on] .ev:hover,html[data-hover=on] .folder:hover{transform:translateY(-3px);box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
 html[data-hover=reduced] .card:hover,html[data-hover=reduced] .tile:hover .card{box-shadow:0 0 0 2px var(--red)}

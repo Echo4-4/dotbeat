@@ -1,37 +1,32 @@
-/* Now Playing, Lyrics, Queue, Radio */
+/* Now Playing, Queue, Radio */
 (function () {
-  const DB = window.DB, ic = DB.ic, esc = DB.esc, U = DB.ui;
+  const DB = window.DB, ic = DB.ic, esc = DB.esc, U = DB.ui, M = DB.music;
   const P = () => DB.player;
-
-  const lyricsBlock = (id, cls = "") => {
-    const L = P().lyrics(id);
-    if (!L) return `<div class="lyr ${cls}" style="padding:10% 0;mask-image:none"><p style="color:#ffffffb0;font-size:22px">Lyrics aren't available for this song yet.</p><p style="font-size:16px;color:#ffffff80;font-weight:600">Try <a href="#/album/afterglow-district" style="text-decoration:underline">Velvet Static</a> to see synced lyrics.</p></div>`;
-    const li = U.isCur(id) ? P().lyricIndex() : -1;
-    return `<div class="lyr ${cls}" data-lyrics data-follow="on" aria-live="off">${L.map((l, i) => `<p data-line="${i}" class="${i === li ? "cur" : i < li ? "past" : ""}" onclick="DB.player.cur.id==='${id}'&&DB.player.seek(${i}/${L.length}+0.001)">${esc(l)}</p>`).join("")}</div>`;
-  };
+  const idle = () => U.wrap(U.empty("headph", "Nothing playing", "Pick a song or a radio station to get started.", `<div class="row gap"><a class="btn" href="#/explore">Find music</a><a class="btn o" href="#/radio">Live radio</a></div>`));
 
   /* ---------- Now Playing ---------- */
   DB.page("now", {
-    title: () => P().cur.title, nav: "", live: ["track", "queue"], cls: "np-page",
-    render: (p, q) => {
-      const t = P().cur, al = DB.albumOf(t), ar = DB.artistOf(t), mode = q.view || DB.S.npMode || "viz";
+    title: () => (P().cur ? P().cur.title : "Now Playing"), nav: "", live: ["track", "queue"], cls: "np-page",
+    render: () => {
+      const t = P().cur, mode = DB.S.npMode === "queue" ? "queue" : "viz"; if (!t) return idle();
       document.documentElement.style.setProperty("--bpm", t.bpm);
-      const side = mode === "lyrics" ? lyricsBlock(t.id) : mode === "queue"
-        ? `<div style="max-height:52vh;overflow:auto">${P().upNext.slice(0, 8).map((id) => U.trk(id)).join("") || `<p class="mist">Queue is empty.</p>`}<a class="see" href="#/queue" style="display:block;margin-top:10px">Open full queue</a></div>`
-        : `${U.viz(56)}<p style="color:#ffffffb0;font-size:13px">${t.bpm} BPM · ${esc(al.type)} · ${al.date.slice(0, 4)} · From ${esc(P().ctx.title || al.title)}</p>`;
+      const facts = t.live ? [t.place] : [t.genre, t.date.slice(0, 4), P().ctx.title && "From " + P().ctx.title];
+      const side = mode === "queue"
+        ? `<div style="max-height:52vh;overflow:auto">${U.rows(P().upNext, "", { max: 8 }) || `<p class="mist">Queue is empty.</p>`}<a class="see" href="#/queue" style="display:block;margin-top:10px">Open full queue</a></div>`
+        : `${U.viz(56)}<p style="color:#ffffffb0;font-size:13px">${facts.filter(Boolean).map(esc).join(" · ")}</p>`;
       return `<div class="nowp">
-        <div class="backdrop">${DB.alArt(al)}</div>
+        <div class="backdrop">${DB.art(t)}</div>
         <div class="row jb" style="max-width:1180px;margin:0 auto"><button class="ico" data-act="close-player" aria-label="Close Now Playing" style="color:#fff;border-color:#ffffff40">${ic("chev", 18)}</button>
-          <div style="text-align:center"><div class="capl" style="color:#ffffffa0">Playing from ${esc(P().ctx.type || "")}</div><b>${esc(P().ctx.title || al.title)}</b></div>
-          <button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options" style="color:#fff;border-color:#ffffff40">${ic("more", 18)}</button></div>
+          <div style="text-align:center;min-width:0"><div class="capl" style="color:#ffffffa0">${t.live ? "Live radio" : "Playing from"}</div><b class="ell" style="display:block">${esc(t.live ? t.place : P().ctx.title || "Your queue")}</b></div>
+          ${t.live ? `<span style="width:40px"></span>` : `<button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options" style="color:#fff;border-color:#ffffff40">${ic("more", 18)}</button>`}</div>
         <div class="grid-np">
-          <div class="np-disc" data-morph-target><div class="record"><div class="lbl2">${DB.alArt(al)}</div></div><div class="sleeve scratchable" style="view-transition-name:np-art">${DB.alArt(al)}</div></div>
+          <div class="np-disc" data-morph-target><div class="record"><div class="lbl2">${DB.art(t)}</div></div><div class="sleeve scratchable" style="view-transition-name:np-art">${DB.art(t)}</div></div>
           <div class="np-meta">
-            <div class="row jb gap"><div style="min-width:0"><h1>${esc(t.title)}</h1><a class="art-link" href="#/artist/${ar.id}">${esc(ar.name)}</a> <span style="color:#ffffff80">·</span> <a class="art-link" href="#/album/${al.id}" style="font-weight:500">${esc(al.title)}</a></div>${DB.heart(t.id)}</div>
-            <div class="np-tabs" style="margin-top:20px">${[["viz", "Visualizer"], ["lyrics", "Lyrics"], ["queue", "Up next"]].map(([k, l]) => `<button class="pill ${mode === k ? "on" : ""}" data-act="np-mode" data-m="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>
+            <div class="row jb gap"><div style="min-width:0"><h1>${esc(t.title)}</h1>${DB.byline(t, "art-link")}</div>${DB.heartOf(t)}</div>
+            <div class="np-tabs" style="margin-top:20px">${[["viz", "Visualizer"], ["queue", "Up next"]].map(([k, l]) => `<button class="pill ${mode === k ? "on" : ""}" data-act="np-mode" data-m="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>
             ${side}
-            ${U.wave(t.id)}
-            <div class="row jb sm" style="color:#ffffffa0;font-variant-numeric:tabular-nums"><span data-cur>${DB.fmt(P().pos)}</span><span>${DB.fmt(t.dur)}</span></div>
+            ${t.live ? `<div style="margin:18px 0"><span class="livedot">LIVE</span></div>` : `${U.wave(t.id)}
+            <div class="row jb sm" style="color:#ffffffa0;font-variant-numeric:tabular-nums"><span data-cur>${DB.fmt(P().pos)}</span><span>${DB.fmt(t.dur)}</span></div>`}
             <div class="np-ctl">
               <button class="${P().shuffle ? "red" : ""}" data-act="shuffle" aria-pressed="${P().shuffle}" aria-label="Shuffle">${ic("shuf", 22)}</button>
               <button data-act="prev" aria-label="Previous">${ic("prev", 28, 1)}</button>
@@ -40,7 +35,7 @@
               <button class="${P().repeat !== "off" ? "red" : ""}" data-act="repeat" aria-label="Repeat ${P().repeat}" style="position:relative">${ic("rep", 22)}${P().repeat === "one" ? "<sup style='position:absolute;top:-6px;right:-8px;font-size:10px'>1</sup>" : ""}</button>
             </div>
             <div class="row gap wrap" style="margin-top:22px">
-              <a class="btn gy sm" href="#/lyrics">${ic("lyr", 15)}Lyrics</a><a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a><button class="btn gy sm" data-act="cast">${ic("cast", 15)}Devices</button><button class="btn gy sm" data-act="share" data-url="#/album/${al.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>
+              <a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a>${t.live ? "" : `<button class="btn gy sm" data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>`}${t.url ? U.credit(t.url, t.live ? "Station website" : "Listen on Audius") : ""}
             </div>
           </div>
         </div></div>`;
@@ -48,80 +43,59 @@
     hideMini: true
   });
 
-  /* ---------- Lyrics (synced) ---------- */
-  const lyricsPage = {
-    title: "Lyrics", live: ["track"], hideMini: false,
-    valid: (p) => !p.id || !!DB.tr[p.id],
-    render: (p) => {
-      const id = p.id || P().cur.id, t = DB.tr[id], al = DB.albumOf(t), ar = DB.artistOf(t), playing = U.isCur(id);
-      return `<div class="nowp"><div class="backdrop">${DB.alArt(al)}</div>
-        <div class="lyr-page">
-          <div class="row jb gap wrap" style="margin-bottom:10px"><div class="row gap">${DB.alArt(al)}<div><b style="font-size:18px">${esc(t.title)}</b><div><a href="#/artist/${ar.id}" style="color:#ffffffb0">${esc(ar.name)}</a></div></div></div>
-            <div class="row gap">${playing && P().lyrics(id) ? `<button class="pill on" data-act="lyricsfollow" aria-label="Auto-scroll lyrics">${ic("lyr", 15)}Auto-scroll</button>` : `<button class="btn w sm" data-act="play" data-id="${id}">${ic("play", 14, 1)}Play with lyrics</button>`}<a class="ico" style="color:#fff;border-color:#ffffff40" href="#/now" aria-label="Back to Now Playing">${ic("x", 18)}</a></div></div>
-          ${lyricsBlock(id)}
-          <p class="sm" style="color:#ffffff80;margin-top:10px">Lyrics provided for demo purposes · Tap a line to jump to it</p>
-        </div></div>`;
-    },
-    after: (v) => { const s = DB.$(".lyr-page svg.art", v); if (s) { s.style.width = "56px"; s.style.height = "56px"; s.style.borderRadius = "10px"; } }
-  };
-  DB.page("lyrics", lyricsPage);
-  DB.page("lyrics/:id", { ...lyricsPage, title: (p) => "Lyrics · " + DB.tr[p.id].title });
-
   /* ---------- Queue ---------- */
   DB.page("queue", {
     title: "Queue", nav: "", live: ["track", "queue"],
     render: () => {
-      const pl = P(), t = pl.cur, al = DB.albumOf(t), ar = DB.artistOf(t);
-      const next = pl.upNext, played = pl.queue.slice(0, pl.idx);
-      return U.wrap(`<div class="row jb wrap gap"><h1>Queue</h1><div class="row gap"><button class="btn o sm" data-act="q-save">${ic("plus", 15)}Save as playlist</button><button class="btn gy sm" data-act="q-clear" ${next.length ? "" : "disabled"}>${ic("trash", 15)}Clear up next</button></div></div>
+      const pl = P(), t = pl.cur, next = pl.upNext, played = pl.queue.slice(0, pl.idx); if (!t) return idle();
+      const row = (id, j) => {
+        const i = pl.idx + 1 + j, x = DB.tr[id], rm = `<button class="mist" data-act="q-remove" data-i="${i}" aria-label="Remove ${esc(x.title)} from queue" data-tip="Remove">${ic("x", 16)}</button>`;
+        const body = x.live ? `<div class="trk"><button class="trk-hit" data-act="play" data-id="${id}" aria-label="Play ${esc(x.title)}"></button><span class="n">${j + 1}</span>${DB.tArt(id)}<div class="f"><div class="t">${esc(x.title)}</div><div class="a">Live radio</div></div>${rm}</div>` : U.trk(id, { n: j + 1, extra: rm });
+        return `<div draggable="true" data-qi="${i}" class="row" style="gap:4px"><span class="grip hide-m" aria-hidden="true">${ic("menu", 16)}</span><div class="f">${body}</div></div>`;
+      };
+      return U.wrap(`<div class="row jb wrap gap"><h1>Queue</h1><div class="row gap">${t.live ? "" : `<button class="btn o sm" data-act="q-save">${ic("plus", 15)}Save as playlist</button>`}<button class="btn gy sm" data-act="q-clear" ${next.length ? "" : "disabled"}>${ic("trash", 15)}Clear up next</button></div></div>
         <div class="qs" style="margin-top:18px">
           <div class="qnow"><div class="row jb"><span class="capl b">Now playing</span>${pl.playing ? DB.eq() : ""}</div>
-            <a href="#/now" data-morph class="scratchable" style="display:block">${DB.alArt(al)}</a>
-            <div class="row jb"><div><a href="#/now" class="b" style="font-size:20px">${esc(t.title)}</a><a href="#/artist/${ar.id}" style="display:block;color:#ffffffb0">${esc(ar.name)}</a></div>${DB.heart(t.id)}</div>
-            <div class="bar" style="color:#ffffffa0"><span data-cur>${DB.fmt(pl.pos)}</span><div class="prog" data-seek role="slider" tabindex="0" aria-label="Seek"><i data-fill style="width:${(pl.pos / t.dur) * 100}%"></i></div><span>${DB.fmt(t.dur)}</span></div>
+            <a href="#/now" data-morph class="scratchable" style="display:block">${DB.art(t)}</a>
+            <div class="row jb"><div style="min-width:0"><a href="#/now" class="b" style="font-size:20px">${esc(t.title)}</a>${DB.byline(t, "", "display:block;color:#ffffffb0")}</div>${DB.heartOf(t)}</div>
+            ${DB.seekBar("color:#ffffffa0")}
             <div class="np-ctl" style="justify-content:center;margin-top:14px"><button data-act="prev" aria-label="Previous">${ic("prev", 24, 1)}</button><button class="pp ${pl.playing ? "is-playing" : ""}" data-act="toggle" aria-label="${pl.playing ? "Pause" : "Play"}" style="width:56px;height:56px">${DB.ppIcon()}</button><button data-act="next" aria-label="Next">${ic("next", 24, 1)}</button></div>
             <div class="setrow" style="border:0;margin-top:10px;padding:0"><div class="f"><b>Autoplay</b><span style="color:#ffffffa0">Keep playing similar songs when the queue ends</span></div>${U.toggle(DB.S.settings.autoplay, "autoplay", "", "Autoplay")}</div>
           </div>
           <div>
-            <div class="row jb"><h2>Next from: ${esc(pl.ctx.title || "your queue")}</h2><span class="mist sm">${next.length} songs · ${DB.mins(next)} min</span></div>
-            <p class="mist sm" style="margin:4px 0 10px">Drag to reorder · Use ⋯ for more options</p>
-            ${next.length ? `<div>${next.map((id, j) => { const i = pl.idx + 1 + j; return `<div draggable="true" data-qi="${i}" class="row" style="gap:4px"><span class="grip hide-m" aria-hidden="true">${ic("menu", 16)}</span><div class="f">${U.trk(id, { n: j + 1, extra: `<button class="mist" data-act="q-remove" data-i="${i}" aria-label="Remove ${esc(DB.tr[id].title)} from queue" data-tip="Remove">${ic("x", 16)}</button>` })}</div></div>`; }).join("")}</div>`
-              : U.empty("q", "Your queue is empty", "Add songs with ⋯ → Add to queue, or start a playlist.", `<a class="btn" href="#/explore">Find music</a>`)}
-            ${played.length ? `${U.shead("Previously played")}<div style="opacity:.65">${played.slice(-5).reverse().map((id) => U.trk(id)).join("")}</div>` : ""}
+            <div class="row jb"><h2>Next from: ${esc(pl.ctx.title || "your queue")}</h2><span class="mist sm">${next.length} ${t.live ? "stations" : `songs · ${DB.mins(next)} min`}</span></div>
+            <p class="mist sm" style="margin:4px 0 10px">Drag to reorder${t.live ? "" : " · Use ⋯ for more options"}</p>
+            ${next.length ? `<div>${next.map(row).join("")}</div>` : U.empty("q", "Your queue is empty", "Add songs with ⋯ → Add to queue, or start a playlist.", `<a class="btn" href="#/explore">Find music</a>`)}
+            ${played.length && !t.live ? `${U.shead("Previously played")}<div style="opacity:.65">${U.rows(played.slice(-5).reverse(), "")}</div>` : ""}
           </div>
         </div>`, { crumbs: [["Now Playing", "#/now"], ["Queue"]] });
     }
   });
 
-  /* ---------- Radio ---------- */
+  /* ---------- Radio: live stations, or an artist mix with ?seed= ---------- */
+  const COUNTRIES = [["NG", "Nigeria"], ["GH", "Ghana"], ["KE", "Kenya"], ["ZA", "South Africa"], ["GB", "United Kingdom"], ["US", "United States"], ["JM", "Jamaica"], ["FR", "France"]];
   DB.page("radio", {
-    title: "Radio", nav: "radio", live: ["track"],
-    render: (p, q) => {
-      if (q.seed && DB.ar[q.seed]) {
-        const a = DB.ar[q.seed], key = `artist:${a.id}`;
-        const ids = DB.listFor(key).ids.concat(DB.D.tracks.filter((t) => t.artist !== a.id && DB.ar[t.artist].genres.some((g) => a.genres.includes(g))).map((t) => t.id));
-        return U.wrap(`<div class="ph" style="--ph1:${a.c1}">${DB.arArt(a)}<div><div class="eyebrow">${ic("radio", 14)} Song radio</div><h1>${esc(a.name)} Radio</h1><p class="desc">Endless mix based on ${esc(a.name)} · ${esc(a.genres.join(", "))}</p></div></div>
-          <div class="actions"><button class="big" data-act="play" data-id="${ids[0]}" data-list="ids:${ids.join(",")}" aria-label="Play radio">${ic("play", 24, 1)}</button><a class="btn gy sm" href="#/artist/${a.id}">Go to artist</a><a class="btn gy sm" href="#/radio">All stations</a></div>
-          ${U.tlist(ids, `ids:${ids.join(",")}`)}`, { crumbs: [["Radio", "#/radio"], [a.name + " Radio"]] });
+    title: (p, q) => (q.seed && DB.ar[q.seed] ? DB.ar[q.seed].name + " Radio" : "Radio"), nav: "radio", live: ["track"],
+    load: async (p, q) => {
+      if (q.seed) return (await M.needArtists([q.seed])).length ? M.mix(q.seed) : null;
+      if (COUNTRIES.some(([c]) => c === q.c) && DB.S.settings.country !== q.c) { DB.S.settings.country = q.c; DB.save(); }
+      return M.stations(q.q ? "" : DB.S.settings.country, q.q);
+    },
+    render: (p, q, ids) => {
+      if (q.seed) {
+        const a = DB.ar[q.seed], key = `mix:${a.id}`;
+        return U.wrap(`<div class="ph" style="--ph1:${a.c1}">${DB.art(a)}<div><div class="eyebrow">${ic("radio", 14)} Artist radio</div><h1>${esc(a.name)} Radio</h1><p class="desc">${esc(a.name)} and artists their listeners also play</p></div></div>
+          <div class="actions">${U.playBtn(key, a.name + " Radio")}<a class="btn gy sm" href="#/artist/${a.id}">Go to artist</a><a class="btn gy sm" href="#/radio">Live stations</a></div>
+          ${ids.length ? U.tlist(ids, key) : `<p class="mist">We couldn't find similar songs for this artist yet.</p>`}`, { crumbs: [["Radio", "#/radio"], [a.name + " Radio"]] });
       }
-      const live = DB.D.stations[0];
-      return U.wrap(`<h1>Radio</h1><p class="mist">Non-stop stations, tuned to what you love.</p>
-        <div class="hero reactive" style="background:linear-gradient(100deg,${live.c1},#1a0a10 60%,${live.c2})">${U.ambient("particles")}<span class="livedot">LIVE</span><h2>${esc(live.name)}</h2><p style="color:#ffffffcc">${esc(live.desc)}</p><div class="row gap" style="margin-top:16px"><button class="btn w" data-act="play-list" data-list="station:${live.id}">${ic("play", 16, 1)}Tune in</button><a class="btn o" style="border-color:#ffffff60;color:#fff" href="#/radio/${live.id}">Station page</a></div>${DB.A(live.art, live.c1, live.c2)}</div>
-        ${U.shead("All stations")}${U.cards(DB.D.stations.map((s) => U.tile("station", s)), { all: true })}
-        ${U.shead("Artist radio")}${U.cards(DB.D.artists.slice(0, 5).map((a) => `<div class="tile round"><div class="card">${DB.arArt(a)}<a class="hit" href="#/radio?seed=${a.id}" aria-label="${esc(a.name)} radio"></a></div><b>${esc(a.name)} Radio</b><span>Based on ${esc(a.name)}</span></div>`))}
-        ${U.shead("Genre stations", "#/explore")}<div class="genres">${DB.D.genres.slice(0, 6).map(U.genreTile).join("")}</div>`, { msearch: false });
+      const c = DB.S.settings.country, live = DB.tr[ids[0]];
+      return U.wrap(`<div class="row jb wrap gap"><div><h1>Radio</h1><p class="mist">Real stations, on air right now.</p></div>
+          <form class="search" data-form="radio-search" role="search" style="max-width:320px">${ic("search", 18)}<input name="q" value="${esc(q.q || "")}" placeholder="Find a station" aria-label="Find a station" autocomplete="off"></form></div>
+        <div class="pills" style="margin:16px 0">${COUNTRIES.map(([k, l]) => `<a class="pill ${!q.q && c === k ? "on" : ""}" href="#/radio?c=${k}">${l}</a>`).join("")}</div>
+        ${live ? `<div class="hero reactive" style="background:linear-gradient(100deg,${live.c1},#1a0a10 60%,${live.c2})">${U.ambient("particles")}<span class="livedot">LIVE</span><h2>${esc(live.title)}</h2><p style="color:#ffffffcc">${esc(live.place)}</p><div class="row gap" style="margin-top:16px"><button class="btn w" data-act="play-station" data-id="${live.id}">${U.isCur(live.id) && P().playing ? `${ic("pause", 16, 1)}Pause` : `${ic("play", 16, 1)}Tune in`}</button></div>${DB.art(live)}</div>
+        ${U.shead(q.q ? `Stations matching “${esc(q.q)}”` : "Most played stations")}${U.tiles("station", ids.slice(1))}` : U.empty("radio", "No stations found", "Try another name or country.", `<a class="btn" href="#/radio?c=NG">Nigerian stations</a>`)}
+        <p class="mist sm" style="margin-top:24px">Station list by <a class="see" href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>.</p>`);
     },
     after: (v) => DB.particles(DB.$("[data-particles]", v))
-  });
-  DB.page("radio/:id", {
-    title: (p) => DB.st[p.id].name, nav: "radio", valid: (p) => !!DB.st[p.id], live: ["track"],
-    render: (p) => {
-      const s = DB.st[p.id], key = `station:${s.id}`, L = DB.listFor(key), seed = DB.ar[s.seed];
-      return U.wrap(`<div class="ph" style="--ph1:${s.c1}">${DB.A(s.art, s.c1, s.c2)}<div><div class="eyebrow"><span class="livedot">LIVE</span> Radio station</div><h1>${esc(s.name)}</h1><p class="desc">${esc(s.desc)}</p><div class="meta">Seeded by <a href="#/artist/${seed.id}" style="text-decoration:underline">${esc(seed.name)}</a></div></div></div>
-        <div class="actions">${U.playBtn(key, s.name)}<button class="ico" data-act="share" data-title="${esc(s.name)}" aria-label="Share">${ic("share", 18)}</button></div>
-        ${U.viz(64)}
-        ${U.shead("Coming up on this station")}${U.tlist(L.ids, key)}
-        ${U.shead("Other stations", "#/radio")}${U.cards(DB.D.stations.filter((x) => x.id !== s.id).map((x) => U.tile("station", x)))}`, { crumbs: [["Radio", "#/radio"], [s.name]] });
-    }
   });
 })();

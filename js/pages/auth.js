@@ -2,8 +2,8 @@
 (function () {
   const DB = window.DB, ic = DB.ic;
   const collage = (title, sub) => {
-    const all = [...DB.D.albums, ...DB.D.playlists], arts = Array.from({ length: 24 }, (_, i) => all[i % all.length]); // enough tiles for any screen shape
-    return `<div class="coll" aria-hidden="true"><div class="g2">${arts.map((a) => DB.A(a.art, a.c1, a.c2)).join("")}</div>
+    const all = DB.D.covers, arts = Array.from({ length: 24 }, (_, i) => all[i % all.length]); // enough tiles for any screen shape
+    return `<div class="coll" aria-hidden="true"><div class="g2">${arts.map((a) => DB.A(...a)).join("")}</div>
       <div class="cp"><span class="tag">${ic("spark", 14)} Music for every moment</span><h1>${title}</h1><p style="color:#cfcfd6;max-width:420px">${sub}</p></div></div>`;
   };
   const noServer = `<div class="note" style="margin:22px 0">${ic("info", 18)}<div>This copy of DotBeat isn't connected to a server, so accounts don't work here. <button type="button" class="see" data-act="demo">Explore the demo</button></div></div>`;

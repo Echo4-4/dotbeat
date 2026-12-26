@@ -52,37 +52,47 @@ css/
   style.css           layout, components, light theme, responsive breakpoints
   motion.css          every animation, gated by Motion settings
 js/
-  data.js                 demo catalogue (artists, albums, tracks, events, …)
+  data.js                 genres, help answers, log-in artwork
   core.js                 icons, generative artwork, state (localStorage), toast/modal helpers
   api.js                  calls to the API, who is signed in
-  player.js               queue + playback clock + beat signal for visualizers
+  music.js                songs, artists, playlists (Audius) and radio stations (Radio Browser)
+  player.js               queue, real audio, beat signal for visualizers
   motion.js               motion engine: presets, transitions, ripples, confetti, reveals…
   shell.js                sidebar / rail, top bar, right panel, player bar, mobile chrome
   app.js                  router, render, every button action, forms, boot
   pages/*.js              one file per area (auth, discover, playback, library, creator, social, account, engage, utility)
 ```
 
-## Pages (all routes are hash routes, e.g. `#/artist/nova-reyes`)
+## Pages (all routes are hash routes, e.g. `#/genre/afrobeats`)
 
 | Area | Routes |
 | --- | --- |
 | Core | `login` `signup` `forgot` `verify?token=` `reset?token=` `home` `playlist/:id` `artist/:id` `library` `social` `social/following` `queue` |
 | Account & settings | `profile` `settings/(account, privacy, playback, notifications, appearance, motion, data)` `notifications` |
 | Discovery | `search?q=` `genre/:id` `explore` `charts` `new` `foryou` |
-| Playback | `now` (artwork, visualizer, lyrics, up next) `lyrics` `lyrics/:id` (synced) `radio` `radio/:id` `radio?seed=:artist` |
+| Playback | `now` (artwork, visualizer, up next) `radio` (live stations; `?c=NG` country, `?q=` name) `radio?seed=:artist` (artist mix) |
 | Social (real accounts, needs the API) | `people` (also `social`) `user/:id` `messages` `messages/:userId` (deleted after 24 hours); `activity` and `room` say "coming soon" |
-| Library | `albums` `artists` `history` `downloads` `liked` |
-| Artist & creator | `album/:id` (tracklist, release info, credits) `merch` `events` |
+| Library | `albums` `artists` `history` `liked` |
+| Music | `song/:id` `album/:id` (ids are Audius ids) |
 | Utility | `help` `about` `terms` `privacy` `offline` and a 404 for any unknown route |
 | Engagement | `rewind` (from what was played on this device); `leaderboard`, `challenges` and `badges` say "coming soon" |
 
 Every button either navigates (`href="#/…"`) or runs a registered action (`data-act="…"`, see
-`DB.actions` in `app.js`). Likes, follows, saves, downloads, playlists, cart, reminders and settings
-persist in `localStorage` (`dotbeat.state.v2`, one library per account). Settings → Data & storage → Clear empties them.
+`DB.actions` in `app.js`). Likes, follows, saves, hidden songs, playlists and settings
+persist in `localStorage` (`dotbeat.state.v3`, one library per account). Settings → Data & storage → Clear empties them.
 
-There are no audio files yet. `player.js` simulates playback on a clock and produces a beat signal
-from each track's BPM, which drives the visualizers. To add real audio, swap the clock in
-`player.js` for an `<audio>` element; every UI piece only listens to `DB.player` events.
+## Where the music comes from
+
+`js/music.js` asks Audius for songs and Radio Browser for stations, straight from the visitor's browser.
+`js/player.js` plays them with an `<audio>` element; every UI piece only listens to `DB.player` events.
+
+* **API key**: put the free Audius **API Key** (https://api.audius.co/plans) in `AUDIUS_KEY` at the top of
+  `js/music.js`. It is meant to be public. Never put the Bearer Token anywhere in this project.
+* **Don't store Audius content.** Their [API terms](https://audius.co/documents/ApiTerms.pdf) only allow keeping it for
+  the current visit, so we save ids only, and there are no downloads.
+* Paid, fans-only and deleted songs are left out, and so are files named after known download sites (`RIPPED`).
+  People can hide or report a song from its ⋯ menu.
+* Texts from Audius and Radio Browser are written by strangers: always `DB.esc()` them.
 
 ## Motion & accessibility
 

@@ -1,25 +1,24 @@
 /* DotBeat shell: sidebar / rail, top bar, right panel, player bar, mobile chrome. */
 (function () {
-  const DB = window.DB, ic = DB.ic, esc = DB.esc;
+  const DB = window.DB, ic = DB.ic, esc = DB.esc, U = () => DB.ui;
 
   /* sidebar sections; DB.NAV stays the flat list (used for transition direction) */
   DB.NAV_GROUPS = [
     ["Menu", [["home", "Home", "home"], ["explore", "Explore", "compass"], ["charts", "Charts", "chart"], ["radio", "Radio", "radio"]]],
-    ["Your music", [["library", "Library", "lib"], ["liked", "Liked songs", "heart"], ["history", "History", "hist"], ["downloads", "Downloads", "dl"]]],
+    ["Your music", [["library", "Library", "lib"], ["liked", "Liked songs", "heart"], ["history", "History", "hist"]]],
     ["Community", [["social", "Social", "users"], ["messages", "Messages", "msg"], ["rewind", "Rewind", "spark"]]]
   ];
   DB.NAV = DB.NAV_GROUPS.flatMap((g) => g[1]);
   DB.THEMES = [["dark", "Dark", "moon"], ["light", "Light", "sun"], ["system", "Auto", "mon"]];
   DB.themeSwitch = () => `<div class="theme-sw" role="radiogroup" aria-label="Theme">${DB.THEMES.map(([v, l, i]) => { const on = DB.S.settings.theme === v; return `<button role="radio" aria-checked="${on}" class="${on ? "on" : ""}" data-act="theme" data-val="${v}">${ic(i, 15)}<span>${l}</span></button>`; }).join("")}</div>`;
-  const GROUP_ICONS = { Discover: "compass", Playback: "play", Library: "lib", Social: "users", Artists: "star", Rewards: "trophy", Account: "user", DotBeat: "info" };
+  const GROUP_ICONS = { Discover: "compass", Playback: "play", Library: "lib", Social: "users", Rewards: "trophy", Account: "user", DotBeat: "info" };
 
   /* every page reachable from the mobile drawer / sitemap */
   DB.SITEMAP = [
     ["Discover", [["home", "Home"], ["explore", "Explore"], ["search", "Search"], ["foryou", "For You"], ["new", "New releases"], ["charts", "Charts"], ["genre/afrobeats", "Genres & moods"]]],
-    ["Playback", [["now", "Now Playing"], ["lyrics", "Lyrics"], ["queue", "Queue"], ["radio", "Radio"]]],
-    ["Library", [["library", "Saved"], ["albums", "Albums"], ["artists", "Artists"], ["history", "History"], ["downloads", "Downloads"]]],
+    ["Playback", [["now", "Now Playing"], ["queue", "Queue"], ["radio", "Radio"]]],
+    ["Library", [["library", "Saved"], ["liked", "Liked songs"], ["albums", "Albums"], ["artists", "Artists"], ["history", "History"]]],
     ["Social", [["people", "Find people"], ["messages", "Messages"], ["notifications", "Notifications"], ["room", "Listening room"], ["activity", "Activity"]]],
-    ["Artists", [["events", "Events"], ["merch", "Merch store"]]],
     ["Rewards", [["rewind", "Rewind 2026"], ["leaderboard", "Leaderboard"], ["challenges", "Challenges"], ["badges", "Badges"]]],
     ["Account", [["profile", "Profile"], ["settings", "Settings"], ["settings/motion", "Motion & accessibility"]]],
     ["DotBeat", [["help", "Help"], ["about", "About"], ["terms", "Terms"], ["privacy", "Privacy"]]]
@@ -33,7 +32,7 @@
     const path = (DB.cur && DB.cur.path) || "";
     const nav = DB.NAV.some((n) => n[0] === path) ? path : page.nav;
     const cols = DB.S.savedPlaylists.map((id) => DB.pl[id]).filter(Boolean).slice(0, 5);
-    const mine = DB.S.myPlaylists;
+    const mine = DB.S.myPlaylists, fan = DB.S.followArtists.map((id) => DB.ar[id]).find(Boolean);
     return `<aside id="side" aria-label="Main navigation">
       <div class="full">
         <div class="row jb"><a class="logo" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""><span>Dot<b>Beat</b></span></a><button class="rb sm2" data-act="collapse" aria-label="Collapse sidebar" title="Collapse sidebar">${ic("ddl", 14)}</button></div>
@@ -41,8 +40,8 @@
         <div class="sec">THEME</div>
         ${DB.themeSwitch()}
         <div class="sec">YOUR COLLECTIONS</div>
-        <div class="cols">${[...mine.map((p) => ({ ...p, mine: true })), ...cols].slice(0, 4).map((p) => `<a class="col" href="#/playlist/${p.id}" data-zoom>${DB.plArt(p)}<div>${esc(p.title)}<span>Playlist · ${p.tracks.length} songs</span></div></a>`).join("")}
-          ${DB.S.followArtists.slice(0, 1).map((id) => `<a class="col" href="#/artist/${id}">${DB.arArt(DB.ar[id], "round")}<div>${esc(DB.ar[id].name)}<span>Artist</span></div></a>`).join("")}</div>
+        <div class="cols">${[...mine, ...cols].slice(0, 4).map((p) => `<a class="col" href="#/playlist/${p.id}" data-zoom>${DB.art(p, "", true)}<div>${esc(p.title)}<span>Playlist · ${U().count(p)}</span></div></a>`).join("")}
+          ${fan ? `<a class="col" href="#/artist/${fan.id}">${DB.art(fan, "round", true)}<div>${esc(fan.name)}<span>Artist</span></div></a>` : ""}</div>
         <button class="newc" data-act="new-playlist">${ic("plus", 16)} New collection</button>
         <button class="collapse" data-act="collapse">${ic("ddl", 16)} Collapse sidebar</button>
       </div>
@@ -59,6 +58,16 @@
     </aside>`;
   };
 
+  /* saved playlists and the followed artist in the sidebar: look their names up once per visit */
+  let asked = "";
+  DB.fillSide = async function () {
+    const lists = DB.S.savedPlaylists.slice(0, 5), arts = DB.S.followArtists.slice(0, 1), key = [...lists, ...arts].join();
+    if (key === asked || (lists.every((id) => DB.pl[id]) && arts.every((id) => DB.ar[id]))) return;
+    asked = key;
+    await Promise.allSettled([DB.music.needLists(lists), DB.music.needArtists(arts)]);
+    const el = DB.$("#side"); if (el) { const top = el.scrollTop; el.outerHTML = DB.side(DB.cur.def); DB.$("#side").scrollTop = top; }
+  };
+
   DB.topbar = function (q = "") {
     const n = DB.unread();
     return `<header class="top">
@@ -73,22 +82,29 @@
 
   DB.crumbs = (list) => `<nav class="crumbs" aria-label="Breadcrumb">${list.map((c, i) => i < list.length - 1 ? `<a href="${c[1]}" style="--i:${i}">${esc(c[0])}</a>${ic("chevr", 14)}` : `<span style="--i:${i}" aria-current="page">${esc(c[0])}</span>`).join("")}</nav>`;
 
+  /* the line under a song title */
+  DB.byline = (t, cls = "mist sm", style = "") => (t.live ? `<span class="${cls}" style="${style}">Live radio</span>` : `<a href="#/artist/${t.artist}" class="${cls}" style="${style}">${esc(DB.ar[t.artist].name)}</a>`);
+  DB.home = (t) => (t.live ? "#/radio" : "#/song/" + t.id);
+  DB.heartOf = (t) => (t.live ? "" : DB.heart(t.id));
+  const note = () => DB.A("rings", "#7a1620", "#ff8a80");
+
   DB.rpanel = function () {
-    const P = DB.player, t = P.cur, al = DB.albumOf(t), ar = DB.artistOf(t);
-    const next = P.upNext.slice(0, 5);
+    const P = DB.player, t = P.cur, next = P.upNext.slice(0, 5);
+    if (!t) return `<aside id="right" aria-label="Now playing"><div class="mist b sm capl">NOW PLAYING</div><div class="np-art">${note()}</div><b style="font-size:17px">Nothing playing</b><p class="mist sm">Pick a song and it will show up here.</p></aside>`;
     return `<aside id="right" aria-label="Now playing">
       <div class="row jb mist b sm capl">NOW PLAYING <a href="#/now" aria-label="Open full player" data-tip="Full screen">${ic("exp", 16)}</a></div>
-      <a href="#/now" class="np-art scratchable" data-morph>${DB.alArt(al)}</a>
-      <div class="row jb"><div><a href="#/album/${al.id}" class="b" style="font-size:17px">${esc(t.title)}</a><a href="#/artist/${ar.id}" class="mist sm" style="display:block">${esc(ar.name)}</a></div>${DB.heart(t.id)}</div>
-      <div class="row jb" style="margin:22px 0 6px"><span class="mist b sm capl">NEXT IN QUEUE</span><a class="see" href="#/queue">See all</a></div>
-      ${next.length ? next.map((id, j) => { const x = DB.tr[id]; return `<div class="trk" style="padding:8px 0"><button class="trk-hit" data-act="play" data-id="${id}" aria-label="Play ${esc(x.title)}"></button>${DB.tArt(id)}<div class="f"><div class="t">${esc(x.title)}</div><div class="a">${esc(DB.ar[x.artist].name)}</div></div>${DB.heart(id)}<button class="mist" data-act="track-menu" data-id="${id}" aria-label="More options">${ic("more", 18)}</button></div>`; }).join("") : `<p class="mist sm">Your queue is empty. <a class="red" href="#/explore">Find something to play</a></p>`}
+      <a href="#/now" class="np-art scratchable" data-morph>${DB.art(t)}</a>
+      <div class="row jb"><div style="min-width:0"><a href="${DB.home(t)}" class="b" style="font-size:17px">${esc(t.title)}</a>${DB.byline(t, "mist sm", "display:block")}</div>${DB.heartOf(t)}</div>
+      <div class="row jb" style="margin:22px 0 6px"><span class="mist b sm capl">${t.live ? "NEXT STATIONS" : "NEXT IN QUEUE"}</span><a class="see" href="#/queue">See all</a></div>
+      ${next.length ? next.map((id) => { const x = DB.tr[id]; return `<div class="trk" style="padding:8px 0"><button class="trk-hit" data-act="play" data-id="${id}" aria-label="Play ${esc(x.title)}"></button>${DB.tArt(id)}<div class="f"><div class="t">${esc(x.title)}</div><div class="a">${x.live ? "Live radio" : esc(DB.ar[x.artist].name)}</div></div>${x.live ? "" : `${DB.heart(id)}<button class="mist" data-act="track-menu" data-id="${id}" aria-label="More options">${ic("more", 18)}</button>`}</div>`; }).join("") : `<p class="mist sm">Your queue is empty. <a class="red" href="#/explore">Find something to play</a></p>`}
     </aside>`;
   };
 
   DB.playerHTML = function () {
-    const P = DB.player, t = P.cur, al = DB.albumOf(t), ar = DB.artistOf(t);
+    const P = DB.player, t = P.cur;
+    const left = t ? `<a href="#/now" class="scratchable" data-morph aria-label="Open Now Playing">${DB.art(t, "", true)}</a><div style="min-width:0"><a href="#/now" class="b ell" style="display:block">${esc(t.title)}</a>${DB.byline(t)}</div>${DB.heartOf(t)}` : `${note()}<span class="idle">Nothing playing yet</span>`;
     return `<footer id="player" aria-label="Player">
-      <div class="l"><a href="#/now" class="scratchable" data-morph aria-label="Open Now Playing">${DB.alArt(al)}</a><div style="min-width:0"><a href="#/now" class="b ell" style="display:block">${esc(t.title)}</a><a href="#/artist/${ar.id}" class="mist sm">${esc(ar.name)}</a></div>${DB.heart(t.id)}</div>
+      <div class="l">${left}</div>
       <div><div class="ctl">
         <button class="${P.shuffle ? "red" : ""}" data-act="shuffle" aria-pressed="${P.shuffle}" aria-label="Shuffle" data-tip="Shuffle ${P.shuffle ? "on" : "off"}">${ic("shuf", 18)}</button>
         <button data-act="prev" aria-label="Previous" data-tip="Previous">${ic("prev", 20, 1)}</button>
@@ -96,9 +112,8 @@
         <button data-act="next" aria-label="Next" data-tip="Next">${ic("next", 20, 1)}</button>
         <button class="${P.repeat !== "off" ? "red" : ""} rep" data-act="repeat" aria-label="Repeat: ${P.repeat}" data-tip="Repeat ${P.repeat}">${ic("rep", 18)}${P.repeat === "one" ? "<sup>1</sup>" : ""}</button>
       </div>
-      <div class="bar"><span data-cur>${DB.fmt(P.pos)}</span><div class="prog" data-seek role="slider" aria-label="Seek" tabindex="0" aria-valuemin="0" aria-valuemax="${t.dur}" aria-valuenow="${P.pos | 0}"><i data-fill style="width:${(P.pos / t.dur) * 100}%"></i></div><span>${DB.fmt(t.dur)}</span></div></div>
+      ${DB.seekBar()}</div>
       <div class="r">
-        <a href="#/lyrics" aria-label="Lyrics" data-tip="Lyrics">${ic("lyr", 18)}</a>
         <a href="#/queue" aria-label="Queue" data-tip="Queue">${ic("q", 18)}</a>
         <button data-act="cast" aria-label="Devices" data-tip="Devices">${ic("cast", 18)}</button>
         <button data-act="mute" aria-label="${P.muted ? "Unmute" : "Mute"}" data-tip="${P.muted ? "Unmute" : "Mute"}">${ic(P.muted ? "mute" : "vol", 18)}</button>
@@ -107,12 +122,17 @@
       </div>
     </footer>`;
   };
+  DB.seekBar = (style = "") => {
+    const P = DB.player, t = P.cur;
+    return t && t.live ? `<div class="bar" style="justify-content:center;${style}"><span class="livedot">LIVE</span></div>`
+      : `<div class="bar" style="${style}"><span data-cur>${DB.fmt(P.pos)}</span><div class="prog" data-seek role="slider" aria-label="Seek" tabindex="0" aria-valuemin="0" aria-valuemax="${t ? t.dur | 0 : 0}" aria-valuenow="${P.pos | 0}"><i data-fill style="width:${P.frac * 100}%"></i></div><span>${DB.fmt(t ? t.dur : 0)}</span></div>`;
+  };
   /* play/pause icon pair for the morph animation */
   function ppIcon() { return `<span class="ppi">${ic("play", 20, 1)}${ic("pause", 20, 1)}</span>`; }
   DB.ppIcon = ppIcon;
 
   DB.mobileChrome = function (page) {
-    const P = DB.player, t = P.cur, al = DB.albumOf(t), ar = DB.artistOf(t), n = DB.unread();
+    const P = DB.player, t = P.cur, n = DB.unread();
     const tabs = [["home", "Home", "home"], ["explore", "Search", "search"], ["library", "Library", "lib"], ["social", "Social", "users"], ["profile", "Profile", "user"]];
     return `<header id="mhead">
         <button class="burger" data-act="drawer" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button>
@@ -123,28 +143,26 @@
         <div class="sec">THEME</div>${DB.themeSwitch()}
         ${DB.SITEMAP.map(([g, items]) => { const here = items.some(([h]) => (DB.cur && DB.cur.path) === h); return `<details class="dgrp" ${here ? "open" : ""}><summary>${ic(GROUP_ICONS[g] || "grid", 18)}<span>${esc(g)}</span><em>${items.length}</em>${ic("chev", 16)}</summary><div class="dlinks">${items.map(([h, l]) => `<a href="#/${h}" class="${(DB.cur && DB.cur.path) === h ? "on" : ""}">${esc(l)}</a>`).join("")}</div></details>`; }).join("")}
         <button class="btn o" data-act="logout" style="margin-top:20px">${ic("out", 16)}Log out</button></nav></div>
-      <div id="mini" class="${page.hideMini ? "hide" : ""}"><a href="#/now" class="mini-hit" aria-label="Open Now Playing"></a>${DB.alArt(al, "scratchable")}<div class="f"><b class="ell">${esc(t.title)}</b><div class="mist sm">${esc(ar.name)}</div></div>${DB.heart(t.id)}<button class="pp ${P.playing ? "is-playing" : ""}" data-act="toggle" aria-label="${P.playing ? "Pause" : "Play"}">${ppIcon()}</button><div class="mprog"><i data-fill style="width:${(P.pos / t.dur) * 100}%"></i></div></div>
+      <div id="mini" class="${page.hideMini || !t ? "hide" : ""}">${t ? `<a href="#/now" class="mini-hit" aria-label="Open Now Playing"></a>${DB.art(t, "scratchable", true)}<div class="f"><b class="ell">${esc(t.title)}</b><div class="mist sm">${t.live ? "Live radio" : esc(DB.ar[t.artist].name)}</div></div>${DB.heartOf(t)}<button class="pp ${P.playing ? "is-playing" : ""}" data-act="toggle" aria-label="${P.playing ? "Pause" : "Play"}">${ppIcon()}</button><div class="mprog"><i data-fill style="width:${P.frac * 100}%"></i></div>` : ""}</div>
       <nav id="tabs" aria-label="Tabs">${tabs.map((x) => `<a href="#/${x[0]}" class="${page.tab === x[0] || page.nav === x[0] ? "on" : ""}">${ic(x[2], 22)}<span>${x[1]}</span></a>`).join("")}</nav>`;
   };
 
   /* live updates without re-rendering the page */
   DB.player.on((k) => {
-    const P = DB.player; if (!P.cur) return;
+    const P = DB.player;
     if (k === "tick" || k === "state" || k === "track") {
       DB.$$("[data-cur]").forEach((e) => (e.textContent = DB.fmt(P.pos)));
-      DB.$$("[data-fill]").forEach((e) => (e.style.width = (P.pos / P.cur.dur) * 100 + "%"));
-      DB.$$("[data-wave]").forEach((w) => { const n = w.children.length, k2 = Math.floor((P.pos / P.cur.dur) * n); [...w.children].forEach((b, i) => b.classList.toggle("x", i > k2)); });
+      DB.$$("[data-fill]").forEach((e) => (e.style.width = P.frac * 100 + "%"));
+      DB.$$("[data-wave]").forEach((w) => { const n = w.children.length, k2 = Math.floor(P.frac * n); [...w.children].forEach((b, i) => b.classList.toggle("x", i > k2)); });
       DB.$$("[data-seek]").forEach((e) => e.setAttribute("aria-valuenow", P.pos | 0));
-      const li = P.lyricIndex();
-      DB.$$("[data-lyrics]").forEach((box) => { [...box.querySelectorAll("[data-line]")].forEach((l) => { const i = +l.dataset.line; l.classList.toggle("cur", i === li); l.classList.toggle("past", i < li); }); const c = box.querySelector(".cur"); if (c && box.dataset.follow !== "off" && c.dataset.shown !== "1") { DB.$$("[data-line]", box).forEach((x) => (x.dataset.shown = "")); c.dataset.shown = "1"; c.scrollIntoView({ block: "center", behavior: DB.M.scroll === "on" ? "smooth" : "auto" }); } });
     }
     if (k === "state" || k === "track") {
       DB.$$(".pp").forEach((b) => { b.classList.toggle("is-playing", P.playing); b.setAttribute("aria-label", P.playing ? "Pause" : "Play"); });
       document.documentElement.classList.toggle("playing", P.playing);
+      document.documentElement.classList.toggle("buffering", P.playing && P.loading);
     }
-    if (k === "track") {
-      const al = DB.albumOf(P.cur);
-      document.documentElement.style.setProperty("--np1", al.c1); document.documentElement.style.setProperty("--np2", al.c2);
+    if (k === "track" && P.cur) {
+      document.documentElement.style.setProperty("--np1", P.cur.c1); document.documentElement.style.setProperty("--np2", P.cur.c2);
       DB.scratch();
     }
     if (k === "track" || k === "queue" || k === "state") DB.refreshChrome && DB.refreshChrome(k);

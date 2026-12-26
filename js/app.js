@@ -33,12 +33,15 @@
     let m = match(path);
     if (!DB.S.session && !PUBLIC.includes(path.split("/")[0])) { location.replace("#/login"); return; }
     if (!m || (m.r.def.valid && !m.r.def.valid(m.params))) m = match("404");
-    const def = m.r.def, params = m.params, app = DB.$("#app");
-    DB.cur = { def, params, q, path };
+    const def = m.r.def, params = m.params, app = DB.$("#app"), was = DB.cur;
+    /* Pages with load() get their music from the internet: show a spinner, then DB.paint() when it's here. */
+    const cur = (DB.cur = { def, params, q, path, hash: location.hash, ready: !def.load });
+    if (def.load && was && was.ready && was.hash === cur.hash && !opts.force) Object.assign(cur, { ready: true, data: was.data });
+    else if (def.load) Promise.resolve().then(() => def.load(params, q)).then((data) => { cur.data = data; }, (err) => { console.error(err); cur.error = err; }).then(() => { cur.ready = true; if (DB.cur === cur) DB.paint(); });
     /* in-app trail of visited pages, used by "close" buttons on player pages */
     const full = location.hash || "#/" + path;
     if (DB.trail[DB.trail.length - 1] !== full) { DB.trail.push(full); if (DB.trail.length > 60) DB.trail.shift(); }
-    document.title = (typeof def.title === "function" ? def.title(params, q) : def.title || "DotBeat") + " · DotBeat";
+    setTitle();
 
     /* direction: back = -1, deeper/right = 1 */
     let dir = 1;
@@ -48,7 +51,7 @@
     const changed = lastPath !== path || opts.force;
     lastPath = path;
 
-    const html = (() => { try { return def.render(params, q); } catch (err) { console.error(err); return errorView(err); } })();
+    const html = viewHTML();
     const draw = () => {
       if (def.bare) {
         app.innerHTML = `<div id="bare" class="${def.cls || ""}"><div id="view">${html}</div></div>`;
@@ -60,11 +63,10 @@
           ${def.right ? DB.rpanel() : ""}
           ${DB.playerHTML()}
         </div>${DB.mobileChrome(def)}`;
-        DB.$("#side").scrollTop = sideTop;
+        DB.$("#side").scrollTop = sideTop; DB.fillSide();
       }
       const view = DB.$("#view"), main = DB.$("#main") || app;
-      if (def.after) try { def.after(view, params, q); } catch (err) { console.error(err); }
-      DB.enhance(view);
+      settle(view);
       if (main.id === "main") { main.addEventListener("scroll", () => DB.onScroll(main), { passive: true }); if (changed && !opts.keepScroll) main.scrollTop = 0; }
       DB.$$("[data-morph-target]").forEach((x) => (x.style.viewTransitionName = morphEl ? "np-art" : ""));
       return view;
@@ -82,6 +84,22 @@
     zoomOrigin = null;
     if (changed) { const f = DB.$("#main") || DB.$("#view"); f && f.focus && f.focus({ preventScroll: true }); }
   };
+  const setTitle = () => { const { def, params, q, ready, data } = DB.cur, t = def.title; document.title = (typeof t !== "function" ? t || "DotBeat" : !def.load || (ready && data) ? t(params, q, data) : !ready ? "Loading" : DB.cur.error ? "Not loaded" : "Page not found") + " · DotBeat"; };
+  function viewHTML() {
+    const { def, params, q, ready, data, error } = DB.cur;
+    if (!ready) return DB.ui.wrap(`<div class="wait" role="status" aria-label="Loading"><span class="spin red"></span></div>`, { q: q.q, msearch: def === DB.pages.search });
+    if (error) return DB.ui.wrap(DB.ui.empty("wifioff", "The music didn't load", esc(error.message), `<button class="btn" data-act="reload">${ic("refresh", 16)}Try again</button>`), { q: q.q });
+    if (def.load && !data) return DB.pages["404"].render();
+    try { return def.render(params, q, data); } catch (err) { console.error(err); return errorView(err); }
+  }
+  const settle = (view) => { const { def, params, q, ready, data, error } = DB.cur; if (def.after && ready && !error && (!def.load || data)) try { def.after(view, params, q, data); } catch (err) { console.error(err); } DB.enhance(view); };
+  /* redraw only the page's own content, keeping the scroll position and what's being typed in the search box */
+  DB.paint = function () {
+    const view = DB.$("#view"), main = DB.$("#main"), st = main ? main.scrollTop : 0, i = document.activeElement, typing = i && i.closest("[data-search]") && view.contains(i) && { n: DB.$$("[data-search] input", view).indexOf(i), v: i.value, at: i.selectionStart };
+    setTitle(); view.innerHTML = viewHTML(); settle(view);
+    if (main) main.scrollTop = st;
+    if (typing) { const x = DB.$$("[data-search] input", view)[typing.n]; if (x) { x.value = typing.v; x.focus({ preventScroll: true }); x.setSelectionRange(typing.at, typing.at); } }
+  };
   function errorView(err) { return `<div class="empty">${ic("info", 40)}<h2>Something went wrong on this page</h2><p class="mist">${esc(err.message)}</p><a class="btn" href="#/home">Go home</a></div>`; }
 
   /* targeted refresh when the player changes */
@@ -93,46 +111,31 @@
     const r = DB.$("#right"); if (r && DB.cur && DB.cur.def.right) r.outerHTML = DB.rpanel();
     const mini = DB.$("#mini"); if (mini) { const tmp = document.createElement("div"); tmp.innerHTML = DB.mobileChrome(DB.cur.def); mini.replaceWith(tmp.querySelector("#mini")); }
     const live = DB.cur && DB.cur.def.live;
-    if (live && live.includes(kind)) {
-      const view = DB.$("#view"), main = DB.$("#main"), st = main ? main.scrollTop : 0;
-      view.innerHTML = DB.cur.def.render(DB.cur.params, DB.cur.q);
-      DB.cur.def.after && DB.cur.def.after(view, DB.cur.params, DB.cur.q);
-      DB.enhance(view); if (main) main.scrollTop = st;
-    }
-    DB.$$(".trk[data-tid]").forEach((row) => { const on = row.dataset.tid === DB.player.cur.id; row.classList.toggle("on", on); });
-  };
-
-  /* ---------- Lists for play actions ---------- */
-  DB.listFor = function (key) {
-    const [kind, id] = key.split(":");
-    if (kind === "playlist") return { ids: DB.pl[id] ? DB.pl[id].tracks : (DB.S.myPlaylists.find((p) => p.id === id) || { tracks: [] }).tracks, ctx: { type: "playlist", id, title: (DB.pl[id] || DB.S.myPlaylists.find((p) => p.id === id) || {}).title } };
-    if (kind === "album") return { ids: DB.al[id].tracks, ctx: { type: "album", id, title: DB.al[id].title } };
-    if (kind === "artist") return { ids: DB.D.tracks.filter((t) => t.artist === id).sort((a, b) => b.plays - a.plays).map((t) => t.id), ctx: { type: "artist", id, title: DB.ar[id].name } };
-    if (kind === "genre") return { ids: DB.gn[id].tracks, ctx: { type: "genre", id, title: DB.gn[id].name } };
-    if (kind === "station") { const s = DB.st[id]; const seed = DB.ar[s.seed]; const ids = DB.D.tracks.filter((t) => t.artist === s.seed || DB.ar[t.artist].genres.some((g) => seed.genres.includes(g))).map((t) => t.id); return { ids, ctx: { type: "station", id, title: s.name } }; }
-    if (kind === "liked") return { ids: DB.S.liked.slice(), ctx: { type: "liked", id: "liked", title: "Liked Songs" } };
-    if (kind === "history") return { ids: DB.S.history.slice(), ctx: { type: "history", id: "history", title: "Recently played" } };
-    if (kind === "downloads") { const ids = [...new Set(DB.S.downloads.flatMap((d) => (DB.al[d] ? DB.al[d].tracks : DB.pl[d] ? DB.pl[d].tracks : [])))]; return { ids, ctx: { type: "downloads", id: "downloads", title: "Downloads" } }; }
-    if (kind === "charts") return { ids: DB.D.tracks.slice().sort((a, b) => b.plays - a.plays).map((t) => t.id), ctx: { type: "charts", id: "top", title: "Top 50 · Global" } };
-    if (kind === "new") return { ids: DB.D.albums.slice().sort((a, b) => b.date.localeCompare(a.date)).map((a) => a.tracks[0]), ctx: { type: "new", id: "new", title: "New releases" } };
-    if (kind === "foryou") return { ids: DB.pl["discover-weekly"].tracks, ctx: { type: "playlist", id: "discover-weekly", title: "Discover Weekly" } };
-    if (kind === "ids") return { ids: id.split(","), ctx: { type: "list", id: "list", title: "Your selection" } };
-    return { ids: [], ctx: {} };
+    if (live && live.includes(kind) && DB.cur.ready) DB.paint();
+    DB.$$(".trk[data-tid]").forEach((row) => { const on = DB.ui.isCur(row.dataset.tid); row.classList.toggle("on", on); });
   };
 
   /* ---------- Actions: every button routes through here ---------- */
   const A = (DB.actions = {});
   const P = () => DB.player;
   A["close-modal"] = () => DB.closeModal();
-  A.play = (el) => { const id = el.dataset.id; if (el.dataset.list) { const L = DB.listFor(el.dataset.list); P().play(id, L.ids, L.ctx); } else P().play(id); };
-  A["play-list"] = (el) => {
-    const L = DB.listFor(el.dataset.list);
+  /* A list may still have to be fetched when someone presses play. */
+  const listFor = async (el) => {
+    const key = el.dataset.list; P().unlock(); el.classList.add("loading");
+    try { return { ids: await DB.music.list(key), ctx: { key, title: DB.music.listTitle(key) } }; }
+    catch (err) { DB.toast(esc(err.message)); return null; }
+    finally { el.classList.remove("loading"); }
+  };
+  A.play = async (el) => { const id = el.dataset.id; if (!el.dataset.list) return P().play(id); const L = await listFor(el); if (L) P().play(id, L.ids.includes(id) ? L.ids : [id], L.ctx); };
+  A["play-list"] = async (el) => {
+    if (P().cur && P().ctx.key === el.dataset.list && !el.dataset.shuffle) return P().toggle();
+    const L = await listFor(el); if (!L) return;
     if (!L.ids.length) return DB.toast("Nothing to play here yet");
-    const same = P().ctx.type === L.ctx.type && P().ctx.id === L.ctx.id;
-    if (same && !el.dataset.shuffle) return P().toggle();
     P().playList(L.ids, L.ctx, el.dataset.shuffle ? true : undefined);
     if (el.dataset.shuffle) DB.toast("Shuffling " + esc(L.ctx.title));
   };
+  A["play-station"] = (el) => { if (DB.ui.isCur(el.dataset.id)) return P().toggle(); P().play(el.dataset.id, DB.$$("[data-act='play-station']").map((b) => b.dataset.id), { key: "radio:", title: "Live radio" }); };
+  A.reload = () => DB.render({ force: true, silent: true });
   A.toggle = () => P().toggle();
   A.next = () => P().next();
   A.prev = () => P().prev();
@@ -147,14 +150,7 @@
   };
   const followBtn = (el, on, labelOn, labelOff) => { el.classList.toggle("o", on); el.classList.toggle("following", on); el.innerHTML = on ? `${ic("ucheck", 16)}${labelOn}` : `${ic("uplus", 16)}${labelOff}`; el.setAttribute("aria-pressed", on); if (on) DB.pop(el); };
   A["follow-artist"] = (el) => { const id = el.dataset.id, on = DB.toggle("followArtists", id); DB.$$(`[data-act="follow-artist"][data-id="${id}"]`).forEach((b) => followBtn(b, on, "Following", "Follow")); DB.toast(on ? `Following <b>${esc(DB.ar[id].name)}</b>` : `Unfollowed ${esc(DB.ar[id].name)}`, on ? "#/artists" : null, "Your artists"); };
-  A["save-album"] = (el) => { const id = el.dataset.id, on = DB.toggle("savedAlbums", id); el.classList.toggle("red", on); el.innerHTML = ic(on ? "ok" : "plus", 18); el.setAttribute("aria-pressed", on); DB.pop(el); DB.toast(on ? `Saved <b>${esc(DB.al[id].title)}</b> to your library` : "Removed from your library", on ? "#/albums" : null, "Albums"); };
   A["save-playlist"] = (el) => { const id = el.dataset.id, on = DB.toggle("savedPlaylists", id); el.classList.toggle("red", on); el.innerHTML = ic("heart", 17, on); el.setAttribute("aria-pressed", on); if (on) DB.burst(el); DB.toast(on ? "Saved to your library" : "Removed from your library", on ? "#/library" : null, "Library"); };
-  A.download = (el) => {
-    const id = el.dataset.id, on = DB.toggle("downloads", id);
-    el.classList.toggle("red", on); el.setAttribute("aria-pressed", on);
-    if (on) { el.classList.add("dling"); setTimeout(() => el.classList.remove("dling"), 1200); }
-    DB.toast(on ? "Downloading for offline listening" : "Removed from downloads", "#/downloads", "Downloads");
-  };
   A.theme = (el) => {
     const order = DB.THEMES.map((t) => t[0]), s = DB.S.settings;
     s.theme = el.dataset.cycle ? order[(order.indexOf(s.theme) + 1) % order.length] : el.dataset.val;
@@ -164,9 +160,9 @@
     const t = DB.THEMES.find((x) => x[0] === s.theme); DB.toast(`${t[1] === "Auto" ? "Theme follows your device" : t[1] + " theme"}`);
   };
   /* Close Now Playing / Lyrics / Queue: return to the last page that isn't one of them.
-     (It used to be history.back(), which bounced between Now Playing and Lyrics forever.) */
+     (history.back() could bounce between them forever.) */
   A["close-player"] = () => {
-    const playerPage = /^#\/(now|lyrics|queue)(\/|\?|$)/;
+    const playerPage = /^#\/(now|queue)(\/|\?|$)/;
     const prev = DB.trail.slice().reverse().find((h) => !playerPage.test(h));
     DB.go(prev || "#/home");
   };
@@ -226,7 +222,7 @@
       try { await DB.api("logout", {}); }
       catch (err) { if (err.status !== 401) return DB.toast(`You're still logged in. ${esc(err.message)}`); }
     }
-    DB.signOut(); DB.player.playing = false; DB.closeModal(); document.body.classList.remove("drawer-open"); DB.go("#/login"); DB.toast("You've been logged out");
+    DB.player.stop(); DB.signOut(); DB.closeModal(); document.body.classList.remove("drawer-open"); DB.go("#/login"); DB.toast("You've been logged out");
   };
   A.pwshow = (el) => { const i = el.parentElement.querySelector("input"); i.type = i.type === "password" ? "text" : "password"; el.innerHTML = ic(i.type === "password" ? "eye" : "eyeoff", 18); el.setAttribute("aria-label", i.type === "password" ? "Show password" : "Hide password"); };
 
@@ -237,24 +233,39 @@
     const s = DB.$("#modal .sheet"); s.style.top = r.bottom + 8 + "px"; s.style.right = Math.max(12, innerWidth - r.right) + "px";
   };
   A["track-menu"] = (el) => {
-    const t = DB.tr[el.dataset.id], al = DB.albumOf(t), ar = DB.artistOf(t), dl = DB.has("downloads", al.id);
+    const t = DB.tr[el.dataset.id], ar = DB.ar[t.artist];
     DB.modal(`<div class="sheet-h">${DB.tArt(t.id)}<div><b>${esc(t.title)}</b><div class="mist sm">${esc(ar.name)}</div></div></div><div class="menu">
-      <button data-act="play" data-id="${t.id}">${ic("play", 17)}Play now</button>
+      <button data-act="play-now" data-id="${t.id}">${ic("play", 17)}Play now</button>
       <button data-act="play-next" data-id="${t.id}">${ic("q", 17)}Play next</button>
       <button data-act="queue-add" data-id="${t.id}">${ic("plus", 17)}Add to queue</button>
       <button data-act="add-to-playlist" data-id="${t.id}">${ic("lib", 17)}Add to playlist</button>
-      <a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Go to song radio</a>
-      <a href="#/album/${al.id}" data-act="close-modal">${ic("album", 17)}Go to album</a>
+      <a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Similar songs</a>
+      <a href="#/song/${t.id}" data-act="close-modal">${ic("note", 17)}About this song</a>
       <a href="#/artist/${ar.id}" data-act="close-modal">${ic("user", 17)}Go to artist</a>
-      <a href="#/lyrics/${t.id}" data-act="close-modal">${ic("lyr", 17)}Lyrics</a>
-      <button data-act="download" data-id="${al.id}">${ic("dl", 17)}${dl ? "Remove download" : "Download album"}</button>
-      <button data-act="share" data-url="#/album/${al.id}" data-title="${esc(t.title)}">${ic("share", 17)}Share</button></div>`, "bottom");
+      <button data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 17)}Share</button>
+      <button data-act="hide-song" data-id="${t.id}">${ic("eyeoff", 17)}Hide this song</button>
+      <button data-act="report-song" data-id="${t.id}">${ic("info", 17)}Report</button></div>`, "bottom");
+  };
+  A["play-now"] = (el) => { DB.closeModal(); P().play(el.dataset.id); };
+  const hide = (id) => {
+    if (!DB.has("hidden", id)) DB.S.hidden.push(id);
+    DB.S.liked = DB.S.liked.filter((x) => x !== id); DB.save(); DB.closeModal();
+    for (let i = P().queue.length - 1; i >= 0; i--) if (P().queue[i] === id && i !== P().idx) P().removeAt(i);
+    if (DB.ui.isCur(id)) { if (P().upNext.length) P().next(); else P().stop(); }
+    DB.paint();
+  };
+  A["hide-song"] = (el) => { hide(el.dataset.id); DB.toast("You won't see this song again", "#/settings/data", "Undo"); };
+  A["unhide"] = () => { DB.S.hidden = []; DB.save(); DB.render({ keepScroll: true, silent: true }); DB.toast("Hidden songs are back"); };
+  /* DotBeat only plays the song; Audius holds the file, so only they can take it down. */
+  A["report-song"] = (el) => {
+    const t = DB.tr[el.dataset.id]; hide(t.id);
+    DB.modal(`<h2>Report “${esc(t.title)}”</h2><p class="mist">We've hidden it for you. The song itself is kept by Audius, so to have it removed for everyone, for example because it was uploaded without permission, tell them about it.</p><div class="row gap wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">${ic("ext", 16)}Open it on Audius</a></div>`);
   };
   A["play-next"] = (el) => { P().playNext(el.dataset.id); DB.closeModal(); DB.toast(`<b>${esc(DB.tr[el.dataset.id].title)}</b> will play next`, "#/queue", "Queue"); };
   A["queue-add"] = (el) => { P().addToQueue(el.dataset.id); DB.closeModal(); DB.toast("Added to queue", "#/queue", "Queue"); };
   A["add-to-playlist"] = (el) => {
     const id = el.dataset.id, mine = DB.S.myPlaylists;
-    DB.modal(`<h2>Add to playlist</h2><p class="mist sm">${esc(DB.tr[id].title)}</p><div class="menu">${mine.map((p) => `<button data-act="add-to" data-pl="${p.id}" data-id="${id}">${DB.plArt(p)}${esc(p.title)}<span class="mist sm" style="margin-left:auto">${p.tracks.length}</span></button>`).join("")}<button data-act="new-playlist" data-id="${id}">${ic("plus", 17)}New playlist</button></div>`);
+    DB.modal(`<h2>Add to playlist</h2><p class="mist sm">${esc(DB.tr[id].title)}</p><div class="menu">${mine.map((p) => `<button data-act="add-to" data-pl="${p.id}" data-id="${id}">${DB.art(p)}${esc(p.title)}<span class="mist sm" style="margin-left:auto">${p.tracks.length}</span></button>`).join("")}<button data-act="new-playlist" data-id="${id}">${ic("plus", 17)}New playlist</button></div>`);
   };
   A["add-to"] = (el) => { const p = DB.S.myPlaylists.find((x) => x.id === el.dataset.pl); if (!p.tracks.includes(el.dataset.id)) p.tracks.push(el.dataset.id); DB.save(); DB.closeModal(); DB.toast(`Added to <b>${esc(p.title)}</b>`, "#/playlist/" + p.id, "Open"); };
   A["new-playlist"] = (el) => {
@@ -267,20 +278,13 @@
       <button data-act="copy" data-text="${esc(url)}">${ic("copy", 18)}Copy link</button><a href="#/messages" data-act="close-modal">${ic("msg", 18)}Send in DotBeat</a><button data-act="close-modal">${ic("x", 18)}Close</button></div>`);
   };
   A.copy = (el) => { const t = el.dataset.text; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => DB.toast("Link copied"), () => DB.toast("Link ready — press Ctrl+C to copy")); DB.closeModal(); };
-  A.cast = () => {
-    const devs = [["This browser", "monitor", true], ["Living room speaker", "vol"], [`${firstName()}'s phone`, "headph"], ["Kitchen display", "cast"]];
-    DB.modal(`<h2>Connect to a device</h2><div class="menu">${devs.map(([n, i, on], k) => `<button data-act="pick-device" data-name="${n}" class="${on ? "red" : ""}">${ic(i === "monitor" ? "cast" : i, 18)}${n}${on ? `<span class="sm" style="margin-left:auto">Playing here</span>` : ""}</button>`).join("")}</div><p class="mist sm">Devices on the same Wi-Fi appear automatically.</p>`);
-  };
-  A["pick-device"] = (el) => { DB.closeModal(); DB.toast(`Playing on <b>${esc(el.dataset.name)}</b>`); };
-  A.voice = () => {
-    DB.modal(`<div class="voice"><div class="wl">${Array.from({ length: 9 }, () => "<i></i>").join("")}</div><h2>Listening…</h2><p class="mist">Say a song, artist or mood</p><button class="btn o" data-act="close-modal">Cancel</button></div>`);
-    setTimeout(() => { if (DB.$("#modal .voice")) { DB.closeModal(); DB.go("#/search?q=kairo"); DB.toast("Heard: “Kairo”"); } }, 1800);
-  };
+  A.cast = () => DB.toast("Playing on other devices isn't available yet");
+  A.voice = () => DB.toast("Voice search isn't available yet");
 
   /* queue */
   A["q-remove"] = (el) => { P().removeAt(+el.dataset.i); DB.toast("Removed from queue"); };
   A["q-clear"] = () => { P().clearUpNext(); DB.toast("Queue cleared"); };
-  A["q-save"] = () => { const p = { id: "q" + Date.now(), title: "Queue · " + new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }), desc: "Saved from your queue", art: "rings", c1: "#7a1620", c2: "#ff8a80", tracks: P().queue.slice(), owner: "jordan", saves: 0 }; DB.S.myPlaylists.unshift(p); DB.save(); DB.toast("Saved as playlist", "#/playlist/" + p.id, "Open"); };
+  A["q-save"] = () => { const p = { id: "q" + Date.now(), title: "Queue · " + new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }), desc: "Saved from your queue", art: "rings", c1: "#7a1620", c2: "#ff8a80", tracks: P().queue.filter((id) => !DB.tr[id].live), owner: "me" }; if (!p.tracks.length) return DB.toast("There are no songs in the queue"); DB.S.myPlaylists.unshift(p); DB.save(); DB.toast("Saved as playlist", "#/playlist/" + p.id, "Open"); };
   A.autoplay = (el) => { DB.S.settings.autoplay = !DB.S.settings.autoplay; DB.save(); el.classList.toggle("on", DB.S.settings.autoplay); el.setAttribute("aria-checked", DB.S.settings.autoplay); };
 
   /* settings */
@@ -305,23 +309,11 @@
   A["reset-data"] = () => { DB.reset(); DB.applyUser(); DB.applyMotion(); DB.applyTheme(); DB.toast("Your library and settings are cleared"); DB.render({ force: true }); if (DB.S.user) DB.loadProfile(); };
 
 
-  /* commerce & events */
-  A.cart = (el) => { DB.S.cart.push(el.dataset.id); DB.save(); DB.pop(el); DB.toast(`Added to cart (${DB.S.cart.length})`, "#/merch?view=cart", "View cart"); DB.render({ keepScroll: true, silent: true }); };
-  A["cart-remove"] = (el) => { DB.S.cart.splice(+el.dataset.i, 1); DB.save(); DB.render({ keepScroll: true, silent: true }); };
-  A.checkout = () => { DB.modal(`<div class="empty">${ic("ok", 40)}<h2>Order placed</h2><p class="mist">We emailed your receipt. Your merch ships in 3–5 days.</p><button class="btn" data-act="close-modal">Done</button></div>`); DB.S.cart = []; DB.save(); DB.confetti(); DB.render({ keepScroll: true, silent: true }); };
-  A.tickets = (el) => {
-    const ev = DB.ev[el.dataset.id];
-    if (ev.status === "Sold out") return DB.modal(`<h2>Sold out</h2><p class="mist">Join the waitlist and we'll tell you if tickets come back.</p><div class="row gap" style="justify-content:flex-end"><button class="btn o" data-act="close-modal">Close</button><button class="btn" data-act="remind" data-id="${ev.id}">Join waitlist</button></div>`);
-    DB.modal(`<h2>${esc(ev.title)}</h2><p class="mist">${esc(ev.venue)}, ${esc(ev.city)} · ${DB.date(ev.date)} · ${ev.time}</p><form data-form="tickets" data-id="${ev.id}"><label class="lbl">Tickets<div class="seg">${[1, 2, 3, 4].map((n) => `<label><input type="radio" name="n" value="${n}" ${n === 2 ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></label><p class="b" style="margin:6px 0 16px">From $${ev.price} each</p><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("tix", 16)}Buy tickets</button></div></form>`);
-  };
-  A.remind = (el) => { const on = DB.toggle("reminders", el.dataset.id); DB.closeModal(); DB.toast(on ? "We'll remind you before the show" : "Reminder removed"); DB.render({ keepScroll: true, silent: true }); };
-
   A["edit-profile"] = () => DB.modal(DB.ui.profileForm());
 
-  A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline — your downloads still play"); } }, 900); };
+  A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline"); } }, 900); };
   A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
   A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi ${firstName()} 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
-  A.lyricsfollow = (el) => { const b = DB.$("[data-lyrics]"); if (!b) return DB.toast("No synced lyrics for this song"); b.dataset.follow = b.dataset.follow === "off" ? "on" : "off"; el.classList.toggle("on", b.dataset.follow !== "off"); };
   A["np-mode"] = (el) => { DB.S.npMode = el.dataset.m; DB.save(); DB.render({ keepScroll: true, silent: true }); };
   A["filter"] = (el) => { DB.go(el.dataset.href); };
 
@@ -337,7 +329,6 @@
     if (first) { DB.confetti(); DB.toast("Your first playlist! 🎉"); } else DB.toast(`Created <b>${esc(p.title)}</b>`);
     DB.go("#/playlist/" + p.id);
   };
-  F.tickets = (f) => { const n = f.querySelector("input:checked").value, ev = DB.ev[f.dataset.id]; DB.modal(`<div class="empty">${ic("tix", 40)}<h2>You're going!</h2><p class="mist">${n} × ${esc(ev.title)} · ${DB.date(ev.date)}<br>Tickets are in your email and in Events.</p><a class="btn" href="#/events" data-act="close-modal">See my events</a></div>`); if (!DB.has("reminders", ev.id)) DB.toggle("reminders", ev.id); DB.confetti(); };
   F.contact = () => { DB.closeModal(); DB.toast("Thanks — we'll reply by email within 24 hours"); };
   F["support-chat"] = (f) => { const log = DB.$(".chatlog"), m = f.m.value.trim(); if (!m) return; log.insertAdjacentHTML("beforeend", `<div class="bub me">${esc(m)}</div>`); f.m.value = ""; setTimeout(() => { log.insertAdjacentHTML("beforeend", `<div class="bub them">Thanks! A human teammate will pick this up shortly. Meanwhile the <a class="red" href="#/help" data-act="close-modal">Help Centre</a> may have the answer.</div>`); log.scrollTop = 1e6; }, 700); };
   F.profile = async (f) => {
@@ -350,6 +341,7 @@
       DB.setProfile(profile); DB.closeModal(); DB.toast("Profile updated"); DB.render({ keepScroll: true, silent: true });
     } catch (e) { btn.disabled = false; DB.toast(e.message === "handle is not valid." ? "A handle needs 3 to 20 letters, numbers or _" : esc(e.message)); }
   };
+  F["radio-search"] = (f) => { const q = f.q.value.trim(); DB.go("#/radio" + (q ? "?q=" + encodeURIComponent(q) : "")); };
   F["people-search"] = (f) => DB.go("#/people?q=" + encodeURIComponent(f.q.value.trim()));
   F.newsletter = (f) => { f.innerHTML = `<p class="b">${ic("ok", 16)} You're on the list.</p>`; };
 
@@ -358,7 +350,7 @@
     const zoom = e.target.closest("[data-zoom]");
     if (zoom && DB.M.page === "on") zoomOrigin = { x: e.clientX, y: e.clientY - (DB.$("#main") ? DB.$("#main").getBoundingClientRect().top : 0) };
     const morph = e.target.closest("[data-morph]");
-    if (morph && morph.matches("a[href='#/now']") && location.hash !== "#/now") morphEl = morph.querySelector("svg") || morph;
+    if (morph && morph.matches("a[href='#/now']") && location.hash !== "#/now") morphEl = morph.querySelector(".art") || morph;
     const a = e.target.closest("[data-act]");
     if (a) {
       const fn = A[a.dataset.act];
@@ -395,7 +387,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { DB.closeModal(); document.body.classList.remove("drawer-open"); }
     if (e.target.closest("input,textarea,select,[contenteditable]")) return;
-    if (e.target.matches("[data-seek]") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { DB.player.seek((DB.player.pos + (e.key === "ArrowRight" ? 5 : -5)) / DB.player.cur.dur); e.preventDefault(); }
+    if (e.target.matches("[data-seek]") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { DB.player.cur && DB.player.seek((DB.player.pos + (e.key === "ArrowRight" ? 5 : -5)) / DB.player.cur.dur); e.preventDefault(); }
     if (e.code === "Space" && !e.target.closest("button,a")) { e.preventDefault(); DB.player.toggle(); }
     if (e.key === "/" ) { const i = DB.$("[data-search] input"); if (i) { e.preventDefault(); i.focus(); } }
   });
@@ -413,22 +405,16 @@
   };
 
   /* ---------- Offline ---------- */
-  addEventListener("offline", () => { document.body.classList.add("is-offline"); DB.toast("You're offline — downloads still play", "#/offline", "Details"); });
+  addEventListener("offline", () => { document.body.classList.add("is-offline"); DB.toast("You're offline, so music can't load", "#/offline", "Details"); });
   addEventListener("online", () => { document.body.classList.remove("is-offline"); DB.toast("Back online"); if (DB.cur && DB.cur.path === "offline") DB.go("#/home"); });
 
-  /* ---------- Boot ----------
-     The original app waited on fetch("/api/data") from a Python server with no
-     fallback, so opening index.html directly rendered nothing. The data is now
-     bundled in js/data.js and loaded with a <script> tag: no server needed. */
+  /* ---------- Boot ---------- */
   function boot(data) {
     DB.init(data);
     DB.load();
     if (!DB.S.user && !DB.S.demo) DB.S.session = false; // left over from before accounts were real
     DB.applyUser();
     DB.applyMotion(); DB.applyTheme();
-    DB.player.init();
-    const al = DB.albumOf(DB.player.cur);
-    document.documentElement.style.setProperty("--np1", al.c1); document.documentElement.style.setProperty("--np2", al.c2);
     if (/^#?(home|search|library|social|playlist|artist|queue|now|rewind|login)$/.test(location.hash.replace("#", ""))) location.replace("#/" + location.hash.replace("#", ""));
     addEventListener("hashchange", () => DB.render());
     DB.render();
@@ -438,7 +424,7 @@
   }
   DB.start = function () {
     /* motion prefs are needed for the loader before data arrives */
-    try { const raw = JSON.parse(localStorage.getItem("dotbeat.state.v1") || "null"); DB.S.motion = raw && raw.motion; DB.S.settings = { ...DB.S.settings, ...((raw && raw.settings) || {}) }; } catch (e) {}
+    try { const raw = JSON.parse(localStorage.getItem("dotbeat.state.v3") || "null"); DB.S.motion = raw && raw.motion; DB.S.settings = { ...DB.S.settings, ...((raw && raw.settings) || {}) }; } catch (e) {}
     DB.applyMotion(); DB.applyTheme();
     if (!window.DOTBEAT_DATA) throw new Error("js/data.js didn't load. Check that the js folder sits next to index.html.");
     boot(window.DOTBEAT_DATA);

@@ -5,6 +5,7 @@
   /* ---------- Profile ---------- */
   DB.page("profile", {
     title: "Profile", nav: "", tab: "profile",
+    load: () => DB.music.needArtists(DB.S.followArtists).catch(() => []),
     render: () => {
       const me = DB.me();
       const mine = DB.S.myPlaylists, arts = DB.S.followArtists.map((id) => DB.ar[id]).filter(Boolean), kpi = (h, l, n, s) => `<a class="kpi" href="#/${h}"><span class="mist sm">${l}</span><b>${n}</b><span class="mist sm">${s}</span></a>`;
@@ -15,7 +16,7 @@
         ${U.shead("Your playlists", "#/library?f=playlists")}${mine.length ? U.cards(mine.map((p) => U.tile("playlist", p))) : `<p class="mist">You haven't made a playlist yet. <button class="see" data-act="new-playlist">Create one</button></p>`}
         ${arts.length ? U.shead("Artists you follow", "#/artists") + U.cards(arts.map((a) => U.tile("artist", a))) : ""}`);
     },
-    after: (v) => { const s = DB.$(".sb>svg.art", v); if (s) s.style.cssText = "width:120px;height:120px;border-radius:50%;border:3px solid var(--red)"; }
+    after: (v) => { const s = DB.$(".sb>.art", v); if (s) s.style.cssText = "width:120px;height:120px;border-radius:50%;border:3px solid var(--red)"; }
   });
   U.profileForm = () => { const me = DB.me(); return `<h2>Edit profile</h2><form data-form="profile"><label class="lbl">Display name<div class="in"><input name="name" required maxlength="40" value="${esc(me.name)}"></div></label><label class="lbl">Handle<div class="in"><input name="handle" minlength="3" maxlength="21" pattern="@?[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" value="${esc(me.handle)}" placeholder="Letters, numbers and _" autocapitalize="none"></div></label><label class="lbl">City<div class="in"><input name="city" maxlength="40" value="${esc(me.city)}"></div></label><label class="lbl">Bio<textarea class="ta" name="bio" maxlength="160">${esc(me.bio || "")}</textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">Save</button></div></form>`; };
 
@@ -39,20 +40,14 @@
       ${row("Private session", "Hide what you're playing from followers for this session", tog("privateSession", "Private session"))}
       ${row("Share my listening activity", "Followers can see what you're playing in Activity", tog("showActivity", "Share listening activity"))}
       ${row("Public playlists on profile", "Show your new playlists on your profile", tog("publicPlaylists", "Public playlists"))}
-      ${row("Let friends join my room", "Followers can join your listening room without an invite", tog("shareListening", "Open listening rooms"))}
-      ${row("Explicit content", "Allow songs marked explicit", tog("explicit", "Explicit content"))}</div>
+      ${row("Let friends join my room", "Followers can join your listening room without an invite", tog("shareListening", "Open listening rooms"))}</div>
       <p class="mist sm" style="margin-top:12px">Read the <a class="see" href="#/privacy">Privacy Policy</a> to learn how we use your data.</p>`,
     playback: () => `<div class="box"><h2>Playback</h2>
-      ${row("Audio quality", "Higher quality uses more data", seg("quality", [["low", "Low"], ["normal", "Normal"], ["high", "High"], ["lossless", "Lossless"]], "Audio quality"))}
-      ${row("Crossfade", `Blend songs together · <b data-out="crossfade">${S().crossfade}s</b>`, `<input type="range" min="0" max="12" value="${S().crossfade}" data-range="crossfade" aria-label="Crossfade seconds" style="accent-color:var(--red);width:200px">`)}
-      ${row("Gapless playback", "No silence between tracks", tog("gapless", "Gapless playback"))}
       ${row("Autoplay", "Keep playing similar music when your queue ends", tog("autoplay", "Autoplay"))}
-      ${row("Normalize volume", "Set the same volume level for all songs", tog("normalize", "Normalize volume"))}
-      ${row("Data saver", "Lower quality and no animated artwork on mobile data", tog("dataSaver", "Data saver"))}</div>`,
+      ${row("Explicit songs", "Show songs marked explicit", tog("explicit", "Explicit songs"))}</div>`,
     notifications: () => `<div class="box"><h2>Notifications</h2>
       ${row("New releases", "From artists you follow", tog("notifyReleases", "New release notifications"))}
       ${row("New followers", "When someone follows you", tog("notifyFollows", "Follower notifications"))}
-      ${row("Concerts & events", "Shows near you", tog("notifyEvents", "Event notifications"))}
       ${row("Email updates", "Product news and offers by email", tog("notifyEmail", "Email updates"))}</div><a class="see" href="#/notifications" style="display:block;margin-top:12px">Open notifications</a>`,
     appearance: () => `<div class="box"><h2>Appearance</h2>
       ${row("Theme", "Switch between dark, light and auto from the sidebar (or the menu on phones)", DB.themeSwitch())}
@@ -78,8 +73,7 @@
       <div class="note" style="margin-top:16px">${ic("info", 18)}<div><b>How DotBeat handles motion</b><ul style="margin:6px 0 0 18px;display:grid;gap:4px"><li>If your device asks for reduced motion, we apply <b>Reduced</b> automatically.</li><li>Nothing relies on animation alone: liked, following and playing states always change colour, icon and label too.</li><li>Feedback animations finish in under 300 ms.</li><li>With animations off, every action still gives instant feedback through state changes and toasts.</li></ul></div></div>`;
     },
     data: () => `<div class="box"><h2>Data & storage</h2>
-      ${row("Downloads", `${DB.S.downloads.length} items saved for offline`, `<a class="btn o sm" href="#/downloads">Manage</a>`)}
-      ${row("Clear cache", "Frees up space. Your downloads aren't removed.", `<button class="btn o sm" onclick="DB.toast('Cache cleared')">Clear cache</button>`)}
+      ${row("Hidden songs", DB.S.hidden.length ? `${DB.S.hidden.length} hidden` : "Songs you hide with ⋯ are listed here", DB.S.hidden.length ? `<button class="btn o sm" data-act="unhide">Show them again</button>` : "")}
       ${row("Listening history", `${DB.S.history.length} songs`, `<a class="btn o sm" href="#/history">View history</a>`)}
       ${row("Clear my library", "Removes the likes, follows, playlists, history and settings saved on this device", `<button class="btn o sm" data-act="reset-data">${ic("refresh", 15)}Reset</button>`)}</div>`
   };

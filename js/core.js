@@ -107,20 +107,23 @@
     return `<svg class="art ${cls}" viewBox="0 0 100 100" preserveAspectRatio="${k == "hpt" ? "xMidYMax meet" : "xMidYMid slice"}" aria-hidden="true"><defs><radialGradient id="${i}" cx="50%" cy="${person ? "30%" : "45%"}" r="80%"><stop offset="0" stop-color="${person ? c2 : c1}"/><stop offset="1" stop-color="${k == "sun" || k == "rings" ? "#2a0a10" : person ? c1 : "#12121a"}"/></radialGradient></defs>${b}</svg>`;
   };
 
-  /* ---------- Data lookups ---------- */
-  const by = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
-  DB.init = function (data) {
-    DB.D = data;
-    DB.tr = by(data.tracks); DB.ar = by(data.artists); DB.al = by(data.albums); DB.pl = by(data.playlists);
-    DB.gn = by(data.genres); DB.st = by(data.stations); DB.ev = by(data.events);
+  /* ---------- Data lookups ----------
+     DB.tr, DB.ar and DB.pl (songs, artists, playlists) are filled by js/music.js. */
+  DB.init = function (data) { DB.D = data; DB.gn = Object.fromEntries(data.genres.map((g) => [g.id, g])); };
+  /* Cover art of a song, artist, station or playlist; a drawn one when it has none. */
+  DB.art = (x, cls = "", small) => {
+    const src = small ? x.small || x.img : x.img;
+    return src ? `<img class="art ${cls}" src="${DB.esc(src)}" alt="" loading="lazy" decoding="async" data-of="${DB.esc(x.id)}">` : DB.A(x.art, x.c1, x.c2, cls);
   };
-  DB.trk = (id) => DB.tr[id];
-  DB.albumOf = (t) => DB.al[t.album];
-  DB.artistOf = (x) => DB.ar[x.artist];
-  DB.tArt = (id, cls) => { const t = DB.tr[id], a = DB.al[t.album]; return DB.A(a.art, a.c1, a.c2, cls); };
-  DB.alArt = (a, cls) => DB.A(a.art, a.c1, a.c2, cls);
-  DB.plArt = (p, cls) => DB.A(p.art, p.c1, p.c2, cls);
-  DB.arArt = (a, cls) => DB.A(a.art, a.c1, a.c2, cls);
+  DB.tArt = (id, cls) => DB.art(DB.tr[id], cls, true);
+  /* A cover that doesn't load: try the other servers that have it, then draw one. */
+  addEventListener("error", (e) => {
+    const el = e.target; if (!(el instanceof HTMLImageElement) || !el.dataset.of) return;
+    const x = DB.tr[el.dataset.of] || DB.ar[el.dataset.of] || DB.pl[el.dataset.of] || {}, n = +(el.dataset.n || 0), host = (x.mirrors || [])[n];
+    if (host) { el.dataset.n = n + 1; el.src = host + new URL(el.src).pathname; }
+    else if (x.img && x.small && x.small !== x.img && !el.dataset.big) { el.dataset.big = 1; x.small = x.img; el.src = x.img; } // only the small one is missing
+    else { x.img = x.small = ""; el.outerHTML = DB.A(x.art, x.c1, x.c2, el.className.replace("art", "").trim()); }
+  }, true);
   /* A person's picture. The colour comes from their id, never from text they typed. */
   const FACES = [["#4a1219", "#ff7a6b"], ["#1a1f4d", "#8da2ff"], ["#0f4a3a", "#3dff9a"], ["#5a2a9a", "#ff7ad0"], ["#4a2a0a", "#ffc16a"], ["#0a3a44", "#3fd0e0"]];
   DB.uArt = (u, cls) => { const c = FACES[[...String(u.id)].reduce((n, x) => n + x.charCodeAt(0), 0) % FACES.length]; return DB.A("person", c[0], c[1], cls); };
@@ -130,18 +133,16 @@
 
   /* ---------- Formatting ---------- */
   DB.esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  DB.fmt = (s) => ((s / 60) | 0) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  DB.fmt = (s) => (s >= 3600 ? ((s / 3600) | 0) + ":" + String(((s / 60) | 0) % 60).padStart(2, "0") : (s / 60) | 0) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
   DB.num = (n) => Number(n).toLocaleString("en-US");
   DB.short = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n));
-  DB.date = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  DB.mon = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-  DB.day = (iso) => new Date(iso + "T12:00:00").getDate();
+  DB.date = (iso) => (iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
   DB.mins = (ids) => Math.round(ids.reduce((s, id) => s + (DB.tr[id]?.dur || 0), 0) / 60);
 
   /* ---------- Persisted state (localStorage) ---------- */
-  const KEY = "dotbeat.state.v2";
+  const KEY = "dotbeat.state.v3";
   /* what belongs to a person, as opposed to this device's settings */
-  const library = () => ({ liked: [], savedAlbums: [], savedPlaylists: [], followArtists: [], downloads: [], history: [], plays: {}, myPlaylists: [], cart: [], reminders: [] });
+  const library = () => ({ liked: [], savedPlaylists: [], followArtists: [], history: [], plays: {}, myPlaylists: [], hidden: [] });
   const defaults = () => ({
     session: false,
     user: null,
@@ -149,33 +150,27 @@
     owner: null, // whose library this is: a user id, or "guest"
     ...library(),
     settings: {
-      theme: "dark", quality: "high", crossfade: 4, autoplay: true, normalize: true, explicit: true, gapless: true,
-      privateSession: false, showActivity: true, publicPlaylists: true, shareListening: true, dataSaver: false,
+      theme: "dark", autoplay: true, explicit: true, country: "NG",
+      privateSession: false, showActivity: true, publicPlaylists: true, shareListening: true,
       notifyReleases: true, notifyFollows: true, notifyEvents: true, notifyEmail: false, language: "English"
     },
     motion: null
   });
   DB.S = defaults();
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
-  /* v1 gave everyone the same example likes, follows and history. Keep only what people added themselves. */
-  const EXAMPLES = {
-    liked: ["velvet-static", "neon-prayer", "runaway-frequency", "low-tide-hearts", "satellite-love", "glass-garden", "midnight-in-lagos", "slow-burn"],
-    savedAlbums: ["afterglow-district", "salt-silver", "greenhouse", "island-hours", "wide-open", "embers"],
-    savedPlaylists: ["late-night-drive", "focus-flow", "afro-sunsets", "gym-mode", "sunday-reset"],
-    followArtists: ["nova-reyes", "kairo", "ivy-ray", "tobi-ade", "luma-vale"],
-    downloads: ["afterglow-district", "late-night-drive", "focus-flow"],
-    history: ["velvet-static", "low-tide-hearts", "gold-teeth-summer", "midnight-in-lagos", "glass-garden", "neon-prayer", "paper-satellites", "slow-burn", "heartbeat-protocol", "cold-coffee-mornings"]
-  };
-  function fromV1() {
-    const old = read("dotbeat.state.v1"); if (!old) return null;
-    const s = { owner: old.user ? old.user.id : old.demo ? "guest" : null };
-    for (const k of ["session", "user", "demo", "settings", "motion", "collapsed", "npMode", "myPlaylists", "cart", "reminders"]) if (old[k] !== undefined) s[k] = old[k];
-    for (const k in EXAMPLES) s[k] = (old[k] || []).filter((id) => !EXAMPLES[k].includes(id));
-    localStorage.removeItem("dotbeat.state.v1");
+  /* Up to v2 the songs were made up, so likes, history and playlist contents pointed at nothing real.
+     Keep people's settings and the playlists they named, and start the rest empty. */
+  const OLD = ["dotbeat.state.v2", "dotbeat.state.v1"];
+  const named = (old) => ({ myPlaylists: ((old && old.myPlaylists) || []).map((p) => ({ ...p, tracks: [] })) });
+  function fromOld() {
+    const old = OLD.map(read).find(Boolean); if (!old) return null;
+    const s = { owner: old.owner || (old.user ? old.user.id : old.demo ? "guest" : null), ...named(old) };
+    for (const k of ["session", "user", "profile", "demo", "settings", "motion", "collapsed"]) if (old[k] !== undefined) s[k] = old[k];
+    OLD.forEach((k) => localStorage.removeItem(k));
     return s;
   }
   DB.load = function () {
-    const raw = read(KEY) || fromV1() || {};
+    const raw = read(KEY) || fromOld() || {};
     DB.S = { ...defaults(), ...raw, settings: { ...defaults().settings, ...(raw.settings || {}) } };
     DB.save();
   };
@@ -184,7 +179,7 @@
     const S = DB.S; if (S.owner === owner) return;
     if (S.owner) {
       try { localStorage.setItem(KEY + "." + S.owner, JSON.stringify(Object.fromEntries(Object.keys(library()).map((k) => [k, S[k]])))); } catch (e) { /* private mode */ }
-      Object.assign(S, library(), read(KEY + "." + owner));
+      Object.assign(S, library(), read(KEY + "." + owner) || named(read(OLD[0] + "." + owner)));
     }
     S.owner = owner;
   };
