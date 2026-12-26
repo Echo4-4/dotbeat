@@ -950,6 +950,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   DB.arArt = (a, cls) => DB.A(a.art, a.c1, a.c2, cls);
   DB.uArt = (u, cls) => DB.A("person", u.c1 || "#220a10", u.color, cls);
   DB.me = () => DB.D.user;
+  DB.handleCity = (u) => [u.handle && "@" + u.handle, u.city].filter(Boolean).map(DB.esc).join(" · ");
   DB.meArt = (cls) => DB.A("person", "#0b3b30", "#2ad49a", cls);
   DB.user = (id) => (id === "jordan" || id === DB.D.user.handle ? { ...DB.D.user, id: "jordan", me: true } : DB.pp[id]);
 
@@ -967,6 +968,8 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   const KEY = "dotbeat.state.v1";
   const defaults = () => ({
     session: false,
+    user: null,
+    demo: false,
     liked: ["velvet-static", "neon-prayer", "runaway-frequency", "low-tide-hearts", "satellite-love", "glass-garden", "midnight-in-lagos", "slow-burn"],
     savedAlbums: ["afterglow-district", "salt-silver", "greenhouse", "island-hours", "wide-open", "embers"],
     savedPlaylists: ["late-night-drive", "focus-flow", "afro-sunsets", "gym-mode", "sunday-reset"],
@@ -1029,6 +1032,64 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   /* small reusable pieces */
   DB.eq = (cls = "") => `<span class="eqb ${cls}" aria-label="Now playing"><i></i><i></i><i></i></span>`;
   DB.heart = (id) => { const on = DB.has("liked", id); return `<button class="heart ${on ? "" : "off"}" data-act="like" data-id="${id}" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Save to"} Liked Songs" data-tip="${on ? "Liked" : "Like"}">${DB.ic("heart", 18, on)}</button>`; };
+})();
+
+</script>
+<script>/* js/api.js */
+/* Talks to the DotBeat API (server/) and keeps track of who is signed in.
+   The sign-in itself lives in HttpOnly cookies set by the server; DB.S.user is only a copy for display. */
+(function () {
+  const DB = window.DB;
+
+  /* Opened straight from disk (or as dotbeat-standalone.html) there is no server, so no accounts: only the demo. */
+  DB.hasServer = /^https?:$/.test(location.protocol);
+
+  const problem = (code, message, status) => Object.assign(new Error(message), { code, status });
+  /* DB.api("me") is a GET, DB.api("login", {...}) is a POST. Failures throw { code, message, status }. */
+  DB.api = async function (path, body) {
+    if (!DB.hasServer) throw problem("NO_SERVER", "This copy of DotBeat isn't connected to a server, so accounts don't work here.");
+    const offline = "Couldn't reach the DotBeat server. Check your connection and try again.";
+    let r;
+    try {
+      r = await fetch("/api/v1/auth/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch (e) { throw problem("NETWORK", offline); }
+    if (r.status === 204) return null;
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data) throw problem(data?.error?.code || "NETWORK", data?.error?.message || offline, r.status);
+    return data;
+  };
+
+  /* Put the signed-in person into DB.me(). The API has no handle, city or bio yet,
+     so those stay empty instead of showing the demo user's. */
+  let demoUser;
+  DB.applyUser = function () {
+    demoUser = demoUser || { ...DB.D.user };
+    const u = DB.S.user;
+    Object.assign(DB.D.user, demoUser, u && { name: u.displayName || u.email.split("@")[0], email: u.email, handle: "", city: "", bio: "" });
+  };
+  DB.signIn = (user) => { DB.S.session = true; DB.S.demo = false; DB.S.user = user; DB.save(); DB.applyUser(); };
+  DB.signInDemo = () => { DB.S.session = true; DB.S.demo = true; DB.S.user = null; DB.save(); DB.applyUser(); };
+  DB.signOut = () => { DB.S.session = false; DB.S.demo = false; DB.S.user = null; DB.save(); DB.applyUser(); };
+
+  /* On page load, ask the server whether the saved session is still good. */
+  DB.checkSession = async function () {
+    const before = DB.S.user;
+    if (!DB.S.session || !before || !DB.hasServer) return;
+    try {
+      const me = await DB.api("me").catch(async (e) => {
+        if (e.status !== 401) throw e;
+        await DB.api("refresh", {}); // the access cookie is short-lived
+        return DB.api("me");
+      });
+      if (DB.S.user !== before) return; // signed out or switched account meanwhile
+      const changed = JSON.stringify(me.user) !== JSON.stringify(before);
+      DB.signIn(me.user);
+      if (changed) DB.render({ keepScroll: true, silent: true });
+    } catch (e) {
+      if (e.status !== 401 || DB.S.user !== before) return; // an outage must not sign people out
+      DB.signOut(); DB.go("#/login"); DB.toast("Your session has ended. Please log in again.");
+    }
+  };
 })();
 
 </script>
@@ -1535,7 +1596,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     const keys = [], rx = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), "([^/]+)")) + "$");
     routes.push({ pattern, rx, keys, def }); DB.pages[pattern] = def;
   };
-  const PUBLIC = ["login", "signup", "forgot", "terms", "privacy", "about", "help", "offline", "404"];
+  const PUBLIC = ["login", "signup", "forgot", "verify", "reset", "terms", "privacy", "about", "help", "offline", "404"];
   function parse() {
     let h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, qs] = h.split("?");
@@ -1698,19 +1759,62 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   };
   A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.render({ keepScroll: true, silent: true }); };
   A.drawer = (el) => { const open = document.body.classList.toggle("drawer-open"); el.setAttribute("aria-expanded", open); DB.$("#drawer").setAttribute("aria-hidden", !open); };
-  A.logout = () => { DB.S.session = false; DB.save(); DB.player.playing = false; document.body.classList.remove("drawer-open"); DB.go("#/login"); DB.toast("You've been logged out"); };
-  A.login = (el, e) => {
-    const f = el.closest("form"); if (f && !f.reportValidity()) return;
-    DB.S.session = true; DB.save(); DB.toast(`Welcome back, <b>${esc(DB.me().name.split(" ")[0])}</b>`); DB.go("#/home");
+  /* ---------- Accounts (see js/api.js) ---------- */
+  const firstName = () => esc(DB.me().name.split(" ")[0]);
+  /* Runs one request for an auth form: checks the fields, blocks double clicks, shows errors above the button. */
+  const authSubmit = async (el, busy, run) => {
+    const f = el.closest("form"); if (el.disabled || !f.reportValidity()) return;
+    const label = el.innerHTML, old = f.querySelector(".ferr"); if (old) old.remove();
+    el.disabled = true; el.innerHTML = `<span class="spin"></span> ${busy}`;
+    try { await run(f); }
+    catch (err) {
+      const resend = err.code === "EMAIL_NOT_VERIFIED" ? ` <button type="button" class="see" data-act="resend" data-email="${esc(f.email.value.trim())}">Send a new link</button>` : "";
+      el.insertAdjacentHTML("beforebegin", `<div class="note ferr" role="alert" style="margin-bottom:14px">${ic("info", 18)}<div>${esc(err.message)}${resend}</div></div>`);
+    }
+    el.disabled = false; el.innerHTML = label;
   };
-  A.signup = (el) => {
-    const f = el.closest("form"); if (!f.reportValidity()) return;
-    const pw = f.querySelector("[name=pw]").value; if (pw.length < 8) return DB.toast("Use at least 8 characters for your password");
-    const name = f.querySelector("[name=name]").value.trim(); if (name) DB.D.user.name = name;
-    DB.S.session = true; DB.save(); DB.confetti(); DB.toast("Account created — welcome to DotBeat 🎉"); DB.go("#/foryou");
+  const authDone = (f, icon, title, body) => { f.innerHTML = `<div class="empty" role="status">${ic(icon, 40)}<h2>${title}</h2>${body}</div>`; };
+
+  A.login = (el) => authSubmit(el, "Logging in…", async (f) => {
+    const { user } = await DB.api("login", { email: f.email.value.trim(), password: f.pw.value, keepSignedIn: f.keep.checked });
+    DB.signIn(user); DB.toast(`Welcome back, <b>${firstName()}</b>`); DB.go("#/home");
+  });
+  A.signup = (el) => authSubmit(el, "Creating account…", async (f) => {
+    const email = f.email.value.trim();
+    await DB.api("register", { displayName: f.name.value.trim(), email, password: f.pw.value });
+    /* The API gives the same answer for new and existing emails, so this text must fit both. */
+    authDone(f, "mail", "Check your inbox", `<p class="mist">To finish signing up, open the link we sent to <b>${esc(email)}</b>. If you already have an account with this email, log in instead.</p><a class="btn" href="#/login">Go to log in</a><button type="button" class="see" data-act="resend" data-email="${esc(email)}">Send the link again</button>`);
+  });
+  A.resend = async (el) => {
+    el.disabled = true;
+    try { await DB.api("resend-verification", { email: el.dataset.email }); DB.toast("If this email still needs confirming, a new link is on its way"); }
+    catch (err) { DB.toast(esc(err.message)); }
+    el.disabled = false;
   };
-  A.sso = (el) => { el.innerHTML = `<span class="spin"></span> Connecting…`; setTimeout(() => A.login(el), 700); };
-  A.forgot = (el) => { const f = el.closest("form"); if (!f.reportValidity()) return; const em = f.querySelector("input").value; f.innerHTML = `<div class="empty">${ic("mail", 40)}<h2>Check your inbox</h2><p class="mist">We sent a reset link to <b>${esc(em)}</b>. It expires in 30 minutes.</p><a class="btn" href="#/login">Back to log in</a></div>`; };
+  A.verify = (el) => authSubmit(el, "Confirming…", async () => {
+    const { user } = await DB.api("verify-email", { token: DB.cur.q.token || "" });
+    DB.signIn(user); DB.confetti(); DB.toast(`Welcome to DotBeat, <b>${firstName()}</b> 🎉`); DB.go("#/foryou");
+  });
+  A.forgot = (el) => authSubmit(el, "Sending…", async (f) => {
+    const email = f.email.value.trim();
+    await DB.api("forgot-password", { email });
+    authDone(f, "mail", "Check your inbox", `<p class="mist">If <b>${esc(email)}</b> has a DotBeat account, a reset link is on its way.</p><a class="btn" href="#/login">Back to log in</a>`);
+  });
+  A.reset = (el) => authSubmit(el, "Saving…", async (f) => {
+    await DB.api("reset-password", { token: DB.cur.q.token || "", password: f.pw.value });
+    DB.signOut(); // the server ends every session when the password changes
+    authDone(f, "check", "Password changed", `<p class="mist">Log in with your new password.</p><a class="btn" href="#/login">Log in</a>`);
+  });
+  /* The API has no Google or Apple sign-in yet, so say so instead of pretending. */
+  A.sso = (el) => DB.toast(`${esc(el.textContent.trim())} sign-in isn't available yet. Please use your email.`);
+  A.demo = () => { DB.signInDemo(); DB.go("#/home"); };
+  A.logout = async () => {
+    if (!DB.S.demo) {
+      try { await DB.api("logout", {}); }
+      catch (err) { if (err.status !== 401) return DB.toast(`You're still logged in. ${esc(err.message)}`); }
+    }
+    DB.signOut(); DB.player.playing = false; DB.closeModal(); document.body.classList.remove("drawer-open"); DB.go("#/login"); DB.toast("You've been logged out");
+  };
   A.pwshow = (el) => { const i = el.parentElement.querySelector("input"); i.type = i.type === "password" ? "text" : "password"; el.innerHTML = ic(i.type === "password" ? "eye" : "eyeoff", 18); el.setAttribute("aria-label", i.type === "password" ? "Show password" : "Hide password"); };
 
   /* menus & sheets */
@@ -1752,7 +1856,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   };
   A.copy = (el) => { const t = el.dataset.text; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => DB.toast("Link copied"), () => DB.toast("Link ready — press Ctrl+C to copy")); DB.closeModal(); };
   A.cast = () => {
-    const devs = [["This browser", "monitor", true], ["Living room speaker", "vol"], ["Jordan's phone", "headph"], ["Kitchen display", "cast"]];
+    const devs = [["This browser", "monitor", true], ["Living room speaker", "vol"], [`${firstName()}'s phone`, "headph"], ["Kitchen display", "cast"]];
     DB.modal(`<h2>Connect to a device</h2><div class="menu">${devs.map(([n, i, on], k) => `<button data-act="pick-device" data-name="${n}" class="${on ? "red" : ""}">${ic(i === "monitor" ? "cast" : i, 18)}${n}${on ? `<span class="sm" style="margin-left:auto">Playing here</span>` : ""}</button>`).join("")}</div><p class="mist sm">Devices on the same Wi-Fi appear automatically.</p>`);
   };
   A["pick-device"] = (el) => { DB.closeModal(); DB.toast(`Playing on <b>${esc(el.dataset.name)}</b>`); };
@@ -1786,7 +1890,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     DB.render({ keepScroll: true, silent: true });
   };
   A["preview-motion"] = () => { DB.confetti(); DB.toast("Preview: this is how milestone celebrations look"); };
-  A["reset-data"] = () => { DB.reset(); DB.S.session = true; DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
+  A["reset-data"] = () => { const { user, demo } = DB.S; DB.reset(); Object.assign(DB.S, { session: true, user, demo }); DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
 
   /* subscription */
   A.plan = (el) => {
@@ -1824,7 +1928,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   A.upload = () => DB.modal(`<h2>Upload a release</h2><form data-form="upload"><label class="lbl">Title<div class="in"><input name="t" required placeholder="Song or album title"></div></label><label class="drop">${ic("upload", 30)}<b>Drop audio files here</b><span class="mist sm">WAV, FLAC or MP3 · up to 2 GB</span><input type="file" accept="audio/*" multiple></label><div class="meter hide" data-up><i></i></div><div class="row gap" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("upload", 16)}Upload</button></div></form>`);
   A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline — your downloads still play"); } }, 900); };
   A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account & billing</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
-  A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi Jordan 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
+  A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi ${firstName()} 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
   A.lyricsfollow = (el) => { const b = DB.$("[data-lyrics]"); if (!b) return DB.toast("No synced lyrics for this song"); b.dataset.follow = b.dataset.follow === "off" ? "on" : "off"; el.classList.toggle("on", b.dataset.follow !== "off"); };
   A["np-mode"] = (el) => { DB.S.npMode = el.dataset.m; DB.save(); DB.render({ keepScroll: true, silent: true }); };
   A["filter"] = (el) => { DB.go(el.dataset.href); };
@@ -1875,9 +1979,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     const f = e.target; e.preventDefault();
     if (f.hasAttribute("data-search")) return F.search(f);
     const name = f.dataset.form;
-    if (name === "login") return A.login(f.querySelector("button[type=submit],button:not([type])"));
-    if (name === "signup") return A.signup(f.querySelector("button:not([type])"));
-    if (name === "forgot") return A.forgot(f.querySelector("button:not([type])"));
+    if (["login", "signup", "forgot", "verify", "reset"].includes(name)) return A[name](f.querySelector("button[type=submit]"));
     if (F[name]) F[name](f);
   });
   /* live search while typing (debounced) */
@@ -1926,6 +2028,8 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   function boot(data) {
     DB.init(data);
     DB.load();
+    if (!DB.S.user && !DB.S.demo) DB.S.session = false; // left over from before accounts were real
+    DB.applyUser();
     if (!DB.S.followUsers.length) DB.S.followUsers = data.people.filter((p) => p.i_follow).map((p) => p.id);
     DB.applyMotion(); DB.applyTheme();
     DB.player.init();
@@ -1934,6 +2038,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     if (/^#?(home|search|library|social|playlist|artist|queue|now|rewind|login)$/.test(location.hash.replace("#", ""))) location.replace("#/" + location.hash.replace("#", ""));
     addEventListener("hashchange", () => DB.render());
     DB.render();
+    DB.checkSession();
     const l = DB.$("#boot"); if (l) { l.classList.add("done"); setTimeout(() => l.remove(), 400); }
     if (!navigator.onLine) document.body.classList.add("is-offline");
   }
@@ -2034,13 +2139,14 @@ window.DOTBEAT_DATA = /*DATA-START*/{
 <script>/* js/pages/auth.js */
 /* Login, Sign up, Forgot password */
 (function () {
-  const DB = window.DB, ic = DB.ic, esc = DB.esc;
+  const DB = window.DB, ic = DB.ic;
   const collage = (title, sub) => {
     const arts = [...DB.D.albums, ...DB.D.playlists].slice(0, 15);
     return `<div class="coll" aria-hidden="true"><div class="g2">${arts.map((a) => DB.A(a.art, a.c1, a.c2)).join("")}</div>
       <div class="cp"><span class="tag">${ic("spark", 14)} Music for every moment</span><h1>${title}</h1><p style="color:#cfcfd6;max-width:420px">${sub}</p></div></div>`;
   };
-  const sso = `<div class="soc"><button type="button" data-act="sso">${ic("globe", 18)}Google</button><button type="button" data-act="sso">${ic("headph", 18)}Apple</button></div><div class="or">or with email</div>`;
+  const noServer = `<div class="note" style="margin:22px 0">${ic("info", 18)}<div>This copy of DotBeat isn't connected to a server, so accounts don't work here. <button type="button" class="see" data-act="demo">Explore the demo</button></div></div>`;
+  const sso = !DB.hasServer ? noServer : `<div class="soc"><button type="button" data-act="sso">${ic("globe", 18)}Google</button><button type="button" data-act="sso">${ic("headph", 18)}Apple</button></div><div class="or">or with email</div>`;
   const logo = `<a class="logo" href="#/login"><img src="data:image/png;base64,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" alt=""><span>Dot<b>Beat</b></span></a>`;
 
   DB.page("login", {
@@ -2049,9 +2155,9 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       <form class="fm" data-form="login" novalidate>${logo}
         <h1>Welcome back</h1><p class="mist">Log in to keep listening where you left off.</p>
         ${sso}
-        <label class="lbl">Email or username<div class="in">${ic("mail", 18)}<input name="email" type="text" required autocomplete="username" value="${esc(DB.D.user.email)}"></div></label>
-        <label class="lbl">Password<div class="in">${ic("lock", 18)}<input name="pw" type="password" required minlength="6" autocomplete="current-password" value="dotbeat2026"><button type="button" data-act="pwshow" aria-label="Show password">${ic("eye", 18)}</button></div></label>
-        <div class="row jb" style="margin:-6px 0 18px"><label class="check" style="margin:0"><input type="checkbox" checked> Remember me</label><a class="see" href="#/forgot">Forgot password?</a></div>
+        <label class="lbl">Email<div class="in">${ic("mail", 18)}<input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></div></label>
+        <label class="lbl">Password<div class="in">${ic("lock", 18)}<input name="pw" type="password" required autocomplete="current-password"><button type="button" data-act="pwshow" aria-label="Show password">${ic("eye", 18)}</button></div></label>
+        <div class="row jb" style="margin:-6px 0 18px"><label class="check" style="margin:0"><input name="keep" type="checkbox" checked> Remember me</label><a class="see" href="#/forgot">Forgot password?</a></div>
         <button class="btn block" type="submit" style="height:50px">Log in</button>
         <p class="mist" style="text-align:center;margin-top:20px">New to DotBeat? <a class="see" href="#/signup">Create an account</a></p>
         <p class="mist sm" style="text-align:center;margin-top:24px"><a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a> · <a href="#/help">Help</a> · <a href="#/about">About</a></p>
@@ -2064,12 +2170,12 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       <form class="fm" data-form="signup">${logo}
         <h1>Create your account</h1><p class="mist">It takes less than a minute.</p>
         ${sso}
-        <label class="lbl">Name<div class="in">${ic("user", 18)}<input name="name" required autocomplete="name" placeholder="Your name"></div></label>
+        <label class="lbl">Name<div class="in">${ic("user", 18)}<input name="name" required maxlength="50" autocomplete="name" placeholder="Your name"></div></label>
         <label class="lbl">Email<div class="in">${ic("mail", 18)}<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div></label>
         <label class="lbl">Password<div class="in">${ic("lock", 18)}<input name="pw" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" oninput="var s=0,v=this.value;if(v.length>=8)s++;if(/[A-Z]/.test(v))s++;if(/[0-9]/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;this.closest('label').nextElementSibling.dataset.s=v?Math.max(1,s):0;this.closest('label').nextElementSibling.nextElementSibling.textContent=['','Weak','Okay','Good','Strong'][v?Math.max(1,s):0]"><button type="button" data-act="pwshow" aria-label="Show password">${ic("eye", 18)}</button></div></label>
         <div class="pwm" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="sm mist" style="margin:-8px 0 12px" aria-live="polite"></p>
         <label class="check"><input type="checkbox" required> I agree to the <a class="see" href="#/terms">Terms</a> and <a class="see" href="#/privacy">Privacy Policy</a>.</label>
-        <button class="btn block" style="height:50px">Create account</button>
+        <button class="btn block" type="submit" style="height:50px">Create account</button>
         <p class="mist" style="text-align:center;margin-top:20px">Already have an account? <a class="see" href="#/login">Log in</a></p>
       </form></div>`
   });
@@ -2079,9 +2185,32 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     render: () => `<div class="auth">${collage("We've got<br>you covered.", "Reset your password and get back to your music.")}
       <form class="fm" data-form="forgot">${logo}
         <h1>Forgot password?</h1><p class="mist">Enter your email and we'll send you a reset link.</p>
-        <label class="lbl" style="margin-top:22px">Email<div class="in">${ic("mail", 18)}<input type="email" required autocomplete="email" placeholder="you@example.com"></div></label>
-        <button class="btn block" style="height:50px">Send reset link</button>
+        <label class="lbl" style="margin-top:22px">Email<div class="in">${ic("mail", 18)}<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div></label>
+        <button class="btn block" type="submit" style="height:50px">Send reset link</button>
         <p class="mist" style="text-align:center;margin-top:20px"><a class="see" href="#/login">${"←"} Back to log in</a></p>
+      </form></div>`
+  });
+
+  /* The two pages the emails link to: #/verify?token=… and #/reset?token=…
+     Confirming takes a click, so mail scanners that open links can't use up the token. */
+  DB.page("verify", {
+    title: "Confirm your email", bare: true,
+    render: () => `<div class="auth">${collage("Almost<br>there.", "Confirm your email and start listening.")}
+      <form class="fm" data-form="verify">${logo}
+        <h1>Confirm your email</h1><p class="mist" style="margin-bottom:22px">One last step to finish creating your account.</p>
+        <button class="btn block" type="submit" style="height:50px">Confirm my email</button>
+        <p class="mist" style="text-align:center;margin-top:20px">Link expired? <a class="see" href="#/login">Log in</a> to get a new one.</p>
+      </form></div>`
+  });
+
+  DB.page("reset", {
+    title: "Choose a new password", bare: true,
+    render: () => `<div class="auth">${collage("Fresh<br>start.", "Choose a new password and get back to your music.")}
+      <form class="fm" data-form="reset">${logo}
+        <h1>New password</h1><p class="mist">You'll be logged out on your other devices.</p>
+        <label class="lbl" style="margin-top:22px">New password<div class="in">${ic("lock", 18)}<input name="pw" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" data-act="pwshow" aria-label="Show password">${ic("eye", 18)}</button></div></label>
+        <button class="btn block" type="submit" style="height:50px">Save new password</button>
+        <p class="mist" style="text-align:center;margin-top:20px">Link expired? <a class="see" href="#/forgot">Send a new one</a></p>
       </form></div>`
   });
 })();
@@ -2664,7 +2793,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       const city = q.city || "all", cities = [...new Set(DB.D.events.map((e) => e.city))];
       const list = DB.D.events.filter((e) => city === "all" || e.city === city).sort((a, b) => a.date.localeCompare(b.date));
       const mine = DB.D.events.filter((e) => DB.has("reminders", e.id));
-      return U.wrap(`<div class="row jb wrap gap"><div><h1>Events</h1><p class="mist">Live shows from artists you follow and listen to.</p></div><div class="row gap mist sm">${ic("pin", 16)} Near ${esc(DB.me().city)}</div></div>
+      return U.wrap(`<div class="row jb wrap gap"><div><h1>Events</h1><p class="mist">Live shows from artists you follow and listen to.</p></div>${DB.me().city ? `<div class="row gap mist sm">${ic("pin", 16)} Near ${esc(DB.me().city)}</div>` : ""}</div>
         <div class="pills" style="margin:16px 0"><a class="pill ${city === "all" ? "on" : ""}" href="#/events">All cities</a>${cities.map((c) => `<a class="pill ${city === c ? "on" : ""}" href="#/events?city=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>
         ${mine.length ? `${U.shead("Your reminders & tickets")}<div class="col-flex" style="gap:10px;margin-bottom:10px">${mine.map(U.eventRow).join("")}</div>` : ""}
         ${U.shead("Upcoming")}<div class="col-flex" style="gap:10px" data-reveal>${list.map(U.eventRow).join("") || U.empty("cal", "No shows in this city", "Try another city.")}</div>
@@ -2700,7 +2829,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       let list = which === "following" ? DB.D.people.filter((u) => DB.has("followUsers", u.id)) : DB.D.people.filter((u) => u.follows_me);
       if (term) list = list.filter((u) => u.name.toLowerCase().includes(term) || u.handle.includes(term));
       const me = DB.me(), listening = DB.D.people.filter((u) => u.listening && DB.has("followUsers", u.id));
-      return U.wrap(`<div class="sb">${DB.meArt()}<div class="f"><h2>${esc(me.name)}</h2><p class="mist">@${esc(me.handle)} · ${esc(me.city)}</p></div>
+      return U.wrap(`<div class="sb">${DB.meArt()}<div class="f"><h2>${esc(me.name)}</h2><p class="mist">${DB.handleCity(me)}</p></div>
           ${U.stat("Followers", me.followers, true)}${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}${U.stat("Day streak", me.streak + " 🔥")}<a class="btn o sm" href="#/profile">View profile</a></div>
         ${socTabs(which === "following" ? "#/social/following" : "#/social")}
         <div class="two"><div>
@@ -2850,7 +2979,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       const me = DB.me(), plan = DB.D.plans.find((p) => p.id === DB.S.plan);
       const mine = [...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => p.owner === "jordan")];
       const earned = DB.D.badges.filter((b) => b.earned);
-      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE · ${esc(plan.name.toUpperCase())}</p><h1>${esc(me.name)}</h1><p class="mist">@${esc(me.handle)} · ${esc(me.city)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
+      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE · ${esc(plan.name.toUpperCase())}</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
           <div class="row gap wrap" style="margin-top:12px"><button class="btn sm" onclick="DB.modal(DB.ui.profileForm())">${ic("pen", 15)}Edit profile</button><button class="ico" data-act="share" data-url="#/profile" data-title="my profile" aria-label="Share profile">${ic("share", 16)}</button><a class="ico" href="#/settings" aria-label="Settings">${ic("gear", 16)}</a></div></div>
           <a href="#/social">${U.stat("Followers", me.followers, true)}</a><a href="#/social/following">${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}</a>${U.stat("Day streak", me.streak + " 🔥")}</div>
         <div class="stats" data-reveal><a class="kpi" href="#/rewind"><span class="mist sm">Minutes this year</span><b data-count="${DB.num(me.minutes)}">0</b><span class="up">Top 2% of listeners · See Rewind</span></a><a class="kpi" href="#/liked"><span class="mist sm">Liked songs</span><b>${DB.S.liked.length}</b><span class="mist sm">Open Liked Songs</span></a><a class="kpi" href="#/badges"><span class="mist sm">Badges</span><b>${earned.length} / ${DB.D.badges.length}</b><span class="mist sm">View all</span></a><a class="kpi" href="#/leaderboard"><span class="mist sm">Leaderboard</span><b>#14</b><span class="up">▲ 3 this week</span></a></div>
@@ -2875,7 +3004,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   const body = {
     account: () => { const me = DB.me(); return `<div class="box"><h2>Account</h2>
       <form data-form="account">${row("Email", esc(me.email), `<div class="in" style="margin:0;width:260px;height:42px"><input name="email" type="email" value="${esc(me.email)}" aria-label="Email"></div>`)}
-      ${row("Username", "@" + esc(me.handle), `<button type="button" class="btn o sm" onclick="DB.modal(DB.ui.profileForm())">Edit profile</button>`)}
+      ${row("Username", me.handle ? "@" + esc(me.handle) : "Not set", `<button type="button" class="btn o sm" onclick="DB.modal(DB.ui.profileForm())">Edit profile</button>`)}
       ${row("Password", "Last changed 3 months ago", `<a class="btn o sm" href="#/forgot">Change password</a>`)}
       ${row("Language", "Used across the app", `<div class="in" style="margin:0;width:180px;height:42px"><select aria-label="Language" onchange="DB.S.settings.language=this.value;DB.save();DB.toast('Language saved')">${["English", "Français", "Yorùbá", "Español", "Português"].map((l) => `<option ${S().language === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sm">Save changes</button></div></form></div>
@@ -2977,7 +3106,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       return U.wrap(`<h1>Leaderboard</h1><p class="mist">Most minutes listened this month. Resets on the 1st.</p>${engTabs("#/leaderboard")}
         <div class="pills" style="margin-bottom:16px">${[["friends", "Friends"], ["city", "Lagos & nearby"], ["global", "Global"]].map(([k, l]) => `<a class="pill ${scope === k ? "on" : ""}" href="#/leaderboard?scope=${k}">${l}</a>`).join("")}</div>
         <div class="podium">${order.map((u) => { const r = list.indexOf(u) + 1; return `<a class="pod p${r}" href="${u.me ? "#/profile" : "#/user/" + u.id}" style="--pc:${cols[r === 1 ? 1 : r === 2 ? 0 : 2]}">${r === 1 ? `<span style="position:absolute;top:8px;font-size:22px">👑</span>` : ""}${u.me ? DB.meArt() : DB.uArt(u)}<span class="pn">${r}</span><b>${esc(u.name)}</b><span class="mist sm">${DB.num(u.minutes)} min</span></a>`; }).join("")}</div>
-        <div data-reveal>${list.map((u, i) => `<a class="lb-row ${u.me ? "me" : ""}" href="${u.me ? "#/profile" : "#/user/" + u.id}"><span class="rank ${i < 3 ? "t3" : ""}">${i + 1}</span>${u.me ? DB.meArt() : DB.uArt(u)}<div style="min-width:0"><b>${esc(u.name)}${u.me ? " (you)" : ""}</b><div class="mist sm">@${esc(u.handle)} · ${esc(u.city)}</div></div><b style="text-align:right">${DB.num(u.minutes)}<span class="mist sm"> min</span></b><span class="c-x sm ${i % 3 ? "mist" : "red"}" style="text-align:right">${i % 3 ? "—" : "▲ " + ((i % 4) + 1)}</span></a>`).join("")}</div>
+        <div data-reveal>${list.map((u, i) => `<a class="lb-row ${u.me ? "me" : ""}" href="${u.me ? "#/profile" : "#/user/" + u.id}"><span class="rank ${i < 3 ? "t3" : ""}">${i + 1}</span>${u.me ? DB.meArt() : DB.uArt(u)}<div style="min-width:0"><b>${esc(u.name)}${u.me ? " (you)" : ""}</b><div class="mist sm">${DB.handleCity(u)}</div></div><b style="text-align:right">${DB.num(u.minutes)}<span class="mist sm"> min</span></b><span class="c-x sm ${i % 3 ? "mist" : "red"}" style="text-align:right">${i % 3 ? "—" : "▲ " + ((i % 4) + 1)}</span></a>`).join("")}</div>
         <div class="note" style="margin-top:16px">${ic("trophy", 18)}<div>Finish in the top 3 among friends to earn the <b>Podium</b> badge. <a class="see" href="#/badges">See badges</a></div></div>`, { crumbs: [["Rewards", "#/rewind"], ["Leaderboard"]] });
     }
   });
@@ -3015,7 +3144,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       const slides = 6;
       return `<div class="rw-wrap"><nav class="rw-nav" aria-label="Rewind slides">${Array.from({ length: slides }, (_, i) => `<a href="#rw${i}" onclick="event.preventDefault();document.getElementById('rw${i}').scrollIntoView({behavior:DB.M.scroll==='on'?'smooth':'auto'})" aria-label="Slide ${i + 1}" class="${i === 0 ? "on" : ""}"></a>`).join("")}</nav>
         <section class="rw-slide" id="rw0">${U.ambient("mesh particles")}<span class="tag" style="width:fit-content">${ic("spark", 14)} YOUR 2026 IN MUSIC</span><h1 class="bignum" style="margin:20px 0" data-reveal-self>Rewind<br>2026</h1><p style="font-size:20px;color:#ffffffc0;max-width:560px" data-type="${esc(me.name.split(" ")[0])}, you had a big year. Let's look back.">${esc(me.name.split(" ")[0])}, you had a big year.</p><div class="row gap" style="margin-top:26px"><button class="btn w" onclick="document.getElementById('rw1').scrollIntoView({behavior:DB.M.scroll==='on'?'smooth':'auto'})">Start ${ic("dd", 16)}</button><button class="btn o" style="border-color:#ffffff60;color:#fff" data-act="share" data-url="#/rewind" data-title="my Rewind 2026">${ic("share", 16)}Share</button></div></section>
-        <section class="rw-slide" id="rw1"><p style="font-size:22px">You listened for</p><div class="bignum" data-count="${DB.num(me.minutes)}">0</div><p style="font-size:22px">minutes this year.</p><p style="color:#ffffffc0;margin-top:14px">That's more than 98% of listeners in ${esc(me.city)}. 🔥 Your longest streak was <b>${me.streak} days</b>.</p></section>
+        <section class="rw-slide" id="rw1"><p style="font-size:22px">You listened for</p><div class="bignum" data-count="${DB.num(me.minutes)}">0</div><p style="font-size:22px">minutes this year.</p><p style="color:#ffffffc0;margin-top:14px">That's more than 98% of listeners${me.city ? " in " + esc(me.city) : ""}. 🔥 Your longest streak was <b>${me.streak} days</b>.</p></section>
         <section class="rw-slide" id="rw2"><p style="font-size:22px;margin-bottom:16px">Your top songs</p><div data-reveal>${topT.map((t, i) => `<a class="rw-top" href="#/album/${t.album}"><span class="n">${i + 1}</span>${DB.tArt(t.id)}<div><div>${esc(t.title)}</div><div style="font-size:15px;opacity:.7;font-weight:500">${esc(DB.ar[t.artist].name)}</div></div></a>`).join("")}</div><div><button class="btn w" style="margin-top:20px" data-act="play" data-id="${topT[0].id}" data-list="ids:${topT.map((t) => t.id).join(",")}">${ic("play", 16, 1)}Play your top songs</button></div></section>
         <section class="rw-slide" id="rw3"><p style="font-size:22px;margin-bottom:16px">Your top artists</p><div data-reveal>${topA.map((a, i) => `<a class="rw-top" href="#/artist/${a.id}"><span class="n">${i + 1}</span>${DB.arArt(a)}<div>${esc(a.name)}</div></a>`).join("")}</div><p style="color:#ffffffc0;margin-top:14px">You're in Nova Reyes' top 1% of listeners. <a href="#/badges" style="text-decoration:underline">Superfan badge</a> unlocked.</p></section>
         <section class="rw-slide" id="rw4"><p style="font-size:22px;margin-bottom:16px">Your sound</p><div style="max-width:620px">${genres.map(([g, v, c]) => `<div class="gb" style="font-size:16px"><span>${g}</span><u style="background:#ffffff20"><i style="width:${v * 2.5}%;background:${c}"></i></u><b>${v}%</b></div>`).join("")}</div><p style="color:#ffffffc0;margin-top:14px">You're a <b>Night Driver</b>: most of your listening happens after 10 PM.</p></section>

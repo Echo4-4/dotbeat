@@ -9,7 +9,7 @@
       const me = DB.me(), plan = DB.D.plans.find((p) => p.id === DB.S.plan);
       const mine = [...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => p.owner === "jordan")];
       const earned = DB.D.badges.filter((b) => b.earned);
-      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE · ${esc(plan.name.toUpperCase())}</p><h1>${esc(me.name)}</h1><p class="mist">@${esc(me.handle)} · ${esc(me.city)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
+      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE · ${esc(plan.name.toUpperCase())}</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
           <div class="row gap wrap" style="margin-top:12px"><button class="btn sm" onclick="DB.modal(DB.ui.profileForm())">${ic("pen", 15)}Edit profile</button><button class="ico" data-act="share" data-url="#/profile" data-title="my profile" aria-label="Share profile">${ic("share", 16)}</button><a class="ico" href="#/settings" aria-label="Settings">${ic("gear", 16)}</a></div></div>
           <a href="#/social">${U.stat("Followers", me.followers, true)}</a><a href="#/social/following">${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}</a>${U.stat("Day streak", me.streak + " 🔥")}</div>
         <div class="stats" data-reveal><a class="kpi" href="#/rewind"><span class="mist sm">Minutes this year</span><b data-count="${DB.num(me.minutes)}">0</b><span class="up">Top 2% of listeners · See Rewind</span></a><a class="kpi" href="#/liked"><span class="mist sm">Liked songs</span><b>${DB.S.liked.length}</b><span class="mist sm">Open Liked Songs</span></a><a class="kpi" href="#/badges"><span class="mist sm">Badges</span><b>${earned.length} / ${DB.D.badges.length}</b><span class="mist sm">View all</span></a><a class="kpi" href="#/leaderboard"><span class="mist sm">Leaderboard</span><b>#14</b><span class="up">▲ 3 this week</span></a></div>
@@ -34,7 +34,7 @@
   const body = {
     account: () => { const me = DB.me(); return `<div class="box"><h2>Account</h2>
       <form data-form="account">${row("Email", esc(me.email), `<div class="in" style="margin:0;width:260px;height:42px"><input name="email" type="email" value="${esc(me.email)}" aria-label="Email"></div>`)}
-      ${row("Username", "@" + esc(me.handle), `<button type="button" class="btn o sm" onclick="DB.modal(DB.ui.profileForm())">Edit profile</button>`)}
+      ${row("Username", me.handle ? "@" + esc(me.handle) : "Not set", `<button type="button" class="btn o sm" onclick="DB.modal(DB.ui.profileForm())">Edit profile</button>`)}
       ${row("Password", "Last changed 3 months ago", `<a class="btn o sm" href="#/forgot">Change password</a>`)}
       ${row("Language", "Used across the app", `<div class="in" style="margin:0;width:180px;height:42px"><select aria-label="Language" onchange="DB.S.settings.language=this.value;DB.save();DB.toast('Language saved')">${["English", "Français", "Yorùbá", "Español", "Português"].map((l) => `<option ${S().language === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sm">Save changes</button></div></form></div>

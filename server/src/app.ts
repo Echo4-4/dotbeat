@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { auth } from './auth';
 import { catalogue } from './catalogue';
 import { search } from './search';
+import { site } from './site';
 import { ApiError } from './errors';
 
 export const app = express();
@@ -29,6 +30,7 @@ const browseLimiter = rateLimit({
 app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search'], browseLimiter);
 app.use('/api/v1', catalogue);
 app.use('/api/v1', search);
+app.use(site);
 
 // Serve the frontend from the same origin. Only these paths are public: never the whole repo, which holds server/.env.
 const ROOT = path.resolve(__dirname, '../..');
