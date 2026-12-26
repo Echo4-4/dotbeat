@@ -9,7 +9,7 @@
     const keys = [], rx = new RegExp("^" + pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), "([^/]+)")) + "$");
     routes.push({ pattern, rx, keys, def }); DB.pages[pattern] = def;
   };
-  const PUBLIC = ["login", "signup", "forgot", "terms", "privacy", "about", "help", "offline", "404"];
+  const PUBLIC = ["login", "signup", "forgot", "verify", "reset", "terms", "privacy", "about", "help", "offline", "404"];
   function parse() {
     let h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const [path, qs] = h.split("?");
@@ -172,19 +172,62 @@
   };
   A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.render({ keepScroll: true, silent: true }); };
   A.drawer = (el) => { const open = document.body.classList.toggle("drawer-open"); el.setAttribute("aria-expanded", open); DB.$("#drawer").setAttribute("aria-hidden", !open); };
-  A.logout = () => { DB.S.session = false; DB.save(); DB.player.playing = false; document.body.classList.remove("drawer-open"); DB.go("#/login"); DB.toast("You've been logged out"); };
-  A.login = (el, e) => {
-    const f = el.closest("form"); if (f && !f.reportValidity()) return;
-    DB.S.session = true; DB.save(); DB.toast(`Welcome back, <b>${esc(DB.me().name.split(" ")[0])}</b>`); DB.go("#/home");
+  /* ---------- Accounts (see js/api.js) ---------- */
+  const firstName = () => esc(DB.me().name.split(" ")[0]);
+  /* Runs one request for an auth form: checks the fields, blocks double clicks, shows errors above the button. */
+  const authSubmit = async (el, busy, run) => {
+    const f = el.closest("form"); if (el.disabled || !f.reportValidity()) return;
+    const label = el.innerHTML, old = f.querySelector(".ferr"); if (old) old.remove();
+    el.disabled = true; el.innerHTML = `<span class="spin"></span> ${busy}`;
+    try { await run(f); }
+    catch (err) {
+      const resend = err.code === "EMAIL_NOT_VERIFIED" ? ` <button type="button" class="see" data-act="resend" data-email="${esc(f.email.value.trim())}">Send a new link</button>` : "";
+      el.insertAdjacentHTML("beforebegin", `<div class="note ferr" role="alert" style="margin-bottom:14px">${ic("info", 18)}<div>${esc(err.message)}${resend}</div></div>`);
+    }
+    el.disabled = false; el.innerHTML = label;
   };
-  A.signup = (el) => {
-    const f = el.closest("form"); if (!f.reportValidity()) return;
-    const pw = f.querySelector("[name=pw]").value; if (pw.length < 8) return DB.toast("Use at least 8 characters for your password");
-    const name = f.querySelector("[name=name]").value.trim(); if (name) DB.D.user.name = name;
-    DB.S.session = true; DB.save(); DB.confetti(); DB.toast("Account created — welcome to DotBeat 🎉"); DB.go("#/foryou");
+  const authDone = (f, icon, title, body) => { f.innerHTML = `<div class="empty" role="status">${ic(icon, 40)}<h2>${title}</h2>${body}</div>`; };
+
+  A.login = (el) => authSubmit(el, "Logging in…", async (f) => {
+    const { user } = await DB.api("login", { email: f.email.value.trim(), password: f.pw.value, keepSignedIn: f.keep.checked });
+    DB.signIn(user); DB.toast(`Welcome back, <b>${firstName()}</b>`); DB.go("#/home");
+  });
+  A.signup = (el) => authSubmit(el, "Creating account…", async (f) => {
+    const email = f.email.value.trim();
+    await DB.api("register", { displayName: f.name.value.trim(), email, password: f.pw.value });
+    /* The API gives the same answer for new and existing emails, so this text must fit both. */
+    authDone(f, "mail", "Check your inbox", `<p class="mist">To finish signing up, open the link we sent to <b>${esc(email)}</b>. If you already have an account with this email, log in instead.</p><a class="btn" href="#/login">Go to log in</a><button type="button" class="see" data-act="resend" data-email="${esc(email)}">Send the link again</button>`);
+  });
+  A.resend = async (el) => {
+    el.disabled = true;
+    try { await DB.api("resend-verification", { email: el.dataset.email }); DB.toast("If this email still needs confirming, a new link is on its way"); }
+    catch (err) { DB.toast(esc(err.message)); }
+    el.disabled = false;
   };
-  A.sso = (el) => { el.innerHTML = `<span class="spin"></span> Connecting…`; setTimeout(() => A.login(el), 700); };
-  A.forgot = (el) => { const f = el.closest("form"); if (!f.reportValidity()) return; const em = f.querySelector("input").value; f.innerHTML = `<div class="empty">${ic("mail", 40)}<h2>Check your inbox</h2><p class="mist">We sent a reset link to <b>${esc(em)}</b>. It expires in 30 minutes.</p><a class="btn" href="#/login">Back to log in</a></div>`; };
+  A.verify = (el) => authSubmit(el, "Confirming…", async () => {
+    const { user } = await DB.api("verify-email", { token: DB.cur.q.token || "" });
+    DB.signIn(user); DB.confetti(); DB.toast(`Welcome to DotBeat, <b>${firstName()}</b> 🎉`); DB.go("#/foryou");
+  });
+  A.forgot = (el) => authSubmit(el, "Sending…", async (f) => {
+    const email = f.email.value.trim();
+    await DB.api("forgot-password", { email });
+    authDone(f, "mail", "Check your inbox", `<p class="mist">If <b>${esc(email)}</b> has a DotBeat account, a reset link is on its way.</p><a class="btn" href="#/login">Back to log in</a>`);
+  });
+  A.reset = (el) => authSubmit(el, "Saving…", async (f) => {
+    await DB.api("reset-password", { token: DB.cur.q.token || "", password: f.pw.value });
+    DB.signOut(); // the server ends every session when the password changes
+    authDone(f, "check", "Password changed", `<p class="mist">Log in with your new password.</p><a class="btn" href="#/login">Log in</a>`);
+  });
+  /* The API has no Google or Apple sign-in yet, so say so instead of pretending. */
+  A.sso = (el) => DB.toast(`${esc(el.textContent.trim())} sign-in isn't available yet. Please use your email.`);
+  A.demo = () => { DB.signInDemo(); DB.go("#/home"); };
+  A.logout = async () => {
+    if (!DB.S.demo) {
+      try { await DB.api("logout", {}); }
+      catch (err) { if (err.status !== 401) return DB.toast(`You're still logged in. ${esc(err.message)}`); }
+    }
+    DB.signOut(); DB.player.playing = false; DB.closeModal(); document.body.classList.remove("drawer-open"); DB.go("#/login"); DB.toast("You've been logged out");
+  };
   A.pwshow = (el) => { const i = el.parentElement.querySelector("input"); i.type = i.type === "password" ? "text" : "password"; el.innerHTML = ic(i.type === "password" ? "eye" : "eyeoff", 18); el.setAttribute("aria-label", i.type === "password" ? "Show password" : "Hide password"); };
 
   /* menus & sheets */
@@ -226,7 +269,7 @@
   };
   A.copy = (el) => { const t = el.dataset.text; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => DB.toast("Link copied"), () => DB.toast("Link ready — press Ctrl+C to copy")); DB.closeModal(); };
   A.cast = () => {
-    const devs = [["This browser", "monitor", true], ["Living room speaker", "vol"], ["Jordan's phone", "headph"], ["Kitchen display", "cast"]];
+    const devs = [["This browser", "monitor", true], ["Living room speaker", "vol"], [`${firstName()}'s phone`, "headph"], ["Kitchen display", "cast"]];
     DB.modal(`<h2>Connect to a device</h2><div class="menu">${devs.map(([n, i, on], k) => `<button data-act="pick-device" data-name="${n}" class="${on ? "red" : ""}">${ic(i === "monitor" ? "cast" : i, 18)}${n}${on ? `<span class="sm" style="margin-left:auto">Playing here</span>` : ""}</button>`).join("")}</div><p class="mist sm">Devices on the same Wi-Fi appear automatically.</p>`);
   };
   A["pick-device"] = (el) => { DB.closeModal(); DB.toast(`Playing on <b>${esc(el.dataset.name)}</b>`); };
@@ -260,7 +303,7 @@
     DB.render({ keepScroll: true, silent: true });
   };
   A["preview-motion"] = () => { DB.confetti(); DB.toast("Preview: this is how milestone celebrations look"); };
-  A["reset-data"] = () => { DB.reset(); DB.S.session = true; DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
+  A["reset-data"] = () => { const { user, demo } = DB.S; DB.reset(); Object.assign(DB.S, { session: true, user, demo }); DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
 
   /* subscription */
   A.plan = (el) => {
@@ -298,7 +341,7 @@
   A.upload = () => DB.modal(`<h2>Upload a release</h2><form data-form="upload"><label class="lbl">Title<div class="in"><input name="t" required placeholder="Song or album title"></div></label><label class="drop">${ic("upload", 30)}<b>Drop audio files here</b><span class="mist sm">WAV, FLAC or MP3 · up to 2 GB</span><input type="file" accept="audio/*" multiple></label><div class="meter hide" data-up><i></i></div><div class="row gap" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("upload", 16)}Upload</button></div></form>`);
   A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline — your downloads still play"); } }, 900); };
   A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account & billing</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
-  A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi Jordan 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
+  A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi ${firstName()} 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
   A.lyricsfollow = (el) => { const b = DB.$("[data-lyrics]"); if (!b) return DB.toast("No synced lyrics for this song"); b.dataset.follow = b.dataset.follow === "off" ? "on" : "off"; el.classList.toggle("on", b.dataset.follow !== "off"); };
   A["np-mode"] = (el) => { DB.S.npMode = el.dataset.m; DB.save(); DB.render({ keepScroll: true, silent: true }); };
   A["filter"] = (el) => { DB.go(el.dataset.href); };
@@ -349,9 +392,7 @@
     const f = e.target; e.preventDefault();
     if (f.hasAttribute("data-search")) return F.search(f);
     const name = f.dataset.form;
-    if (name === "login") return A.login(f.querySelector("button[type=submit],button:not([type])"));
-    if (name === "signup") return A.signup(f.querySelector("button:not([type])"));
-    if (name === "forgot") return A.forgot(f.querySelector("button:not([type])"));
+    if (["login", "signup", "forgot", "verify", "reset"].includes(name)) return A[name](f.querySelector("button[type=submit]"));
     if (F[name]) F[name](f);
   });
   /* live search while typing (debounced) */
@@ -400,6 +441,8 @@
   function boot(data) {
     DB.init(data);
     DB.load();
+    if (!DB.S.user && !DB.S.demo) DB.S.session = false; // left over from before accounts were real
+    DB.applyUser();
     if (!DB.S.followUsers.length) DB.S.followUsers = data.people.filter((p) => p.i_follow).map((p) => p.id);
     DB.applyMotion(); DB.applyTheme();
     DB.player.init();
@@ -408,6 +451,7 @@
     if (/^#?(home|search|library|social|playlist|artist|queue|now|rewind|login)$/.test(location.hash.replace("#", ""))) location.replace("#/" + location.hash.replace("#", ""));
     addEventListener("hashchange", () => DB.render());
     DB.render();
+    DB.checkSession();
     const l = DB.$("#boot"); if (l) { l.classList.add("done"); setTimeout(() => l.remove(), 400); }
     if (!navigator.onLine) document.body.classList.add("is-offline");
   }

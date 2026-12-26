@@ -10,7 +10,7 @@
 | Method and path | Body | Success |
 |---|---|---|
 | POST /register | email, password (8-72), displayName (1-50) | 201 `{ok}`, same for new and existing emails |
-| POST /verify-email | token | 200 `{ok}` |
+| POST /verify-email | token | 200 `{user}` + cookies |
 | POST /resend-verification | email | 200 `{ok}` |
 | POST /login | email, password, keepSignedIn | 200 `{user}` + cookies |
 | POST /refresh | cookie | 200 `{ok}` + new cookies |
@@ -28,7 +28,7 @@
 ## Supabase settings needed
 - Turn email confirmation on.
 - Email links must carry the token hash: `{{ .SiteURL }}/#/verify?token={{ .TokenHash }}` for sign-up and `{{ .SiteURL }}/#/reset?token={{ .TokenHash }}` for recovery.
-- Frontend needs those two routes, and must be served from the same origin as the API.
+- The frontend has those two routes. It must be served from the same origin as the API; `site.ts` does that at `/`.
 
 ## Before launch
 - Supabase's own rate limits see this server's address for every user; check them under load.

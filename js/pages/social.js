@@ -23,7 +23,7 @@
       let list = which === "following" ? DB.D.people.filter((u) => DB.has("followUsers", u.id)) : DB.D.people.filter((u) => u.follows_me);
       if (term) list = list.filter((u) => u.name.toLowerCase().includes(term) || u.handle.includes(term));
       const me = DB.me(), listening = DB.D.people.filter((u) => u.listening && DB.has("followUsers", u.id));
-      return U.wrap(`<div class="sb">${DB.meArt()}<div class="f"><h2>${esc(me.name)}</h2><p class="mist">@${esc(me.handle)} · ${esc(me.city)}</p></div>
+      return U.wrap(`<div class="sb">${DB.meArt()}<div class="f"><h2>${esc(me.name)}</h2><p class="mist">${DB.handleCity(me)}</p></div>
           ${U.stat("Followers", me.followers, true)}${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}${U.stat("Day streak", me.streak + " 🔥")}<a class="btn o sm" href="#/profile">View profile</a></div>
         ${socTabs(which === "following" ? "#/social/following" : "#/social")}
         <div class="two"><div>

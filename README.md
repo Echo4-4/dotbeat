@@ -4,13 +4,17 @@ Music streaming web app: vanilla JavaScript single-page app, no build step.
 
 ## Run it
 
-No server, no install. Two ways:
+**With accounts** (sign-up, log-in): start the API as described in [server/README.md](server/README.md), then open
+`http://localhost:4000`. The API serves this page too, because sign-in cookies need both on the same address.
+
+**Demo only**, no server and no install. Two ways:
 
 * **On a computer:** open `index.html` in a browser (double-click it). Keep the `css/` and `js/` folders next to it.
 * **On a phone, or anywhere you only have one file:** open `dotbeat-standalone.html`. It's the whole app
   (styles, code, data, logo) in a single file, so it works even when a file manager opens it on its own.
 
-It also works from any static host (GitHub Pages, Netlify, Vercel). Upload the folder as it is.
+A static host (GitHub Pages, Netlify, Vercel) can show the pages, but sign-up and log-in only work if the host also
+forwards `/api` to the API.
 
 `dotbeat-standalone.html` is generated. After changing anything in `index.html`, `css/` or `js/`, rebuild it with
 `python tools/build_standalone.py` (optional: only needed for the single-file copy).
@@ -47,6 +51,7 @@ css/
 js/
   data.js                 demo catalogue (artists, albums, tracks, people, events, …)
   core.js                 icons, generative artwork, state (localStorage), toast/modal helpers
+  api.js                  calls to the API, who is signed in
   player.js               queue + playback clock + beat signal for visualizers
   motion.js               motion engine: presets, transitions, ripples, confetti, reveals…
   shell.js                sidebar / rail, top bar, right panel, player bar, mobile chrome
@@ -58,7 +63,7 @@ js/
 
 | Area | Routes |
 | --- | --- |
-| Core | `login` `signup` `forgot` `home` `playlist/:id` `artist/:id` `library` `social` `social/following` `queue` |
+| Core | `login` `signup` `forgot` `verify?token=` `reset?token=` `home` `playlist/:id` `artist/:id` `library` `social` `social/following` `queue` |
 | Account & settings | `profile` `settings/(account, privacy, playback, notifications, appearance, motion, data)` `notifications` `subscription` |
 | Discovery | `search?q=` `genre/:id` `explore` `charts` `new` `foryou` |
 | Playback | `now` (artwork, visualizer, lyrics, up next) `lyrics` `lyrics/:id` (synced) `radio` `radio/:id` `radio?seed=:artist` |

@@ -103,7 +103,7 @@
       const city = q.city || "all", cities = [...new Set(DB.D.events.map((e) => e.city))];
       const list = DB.D.events.filter((e) => city === "all" || e.city === city).sort((a, b) => a.date.localeCompare(b.date));
       const mine = DB.D.events.filter((e) => DB.has("reminders", e.id));
-      return U.wrap(`<div class="row jb wrap gap"><div><h1>Events</h1><p class="mist">Live shows from artists you follow and listen to.</p></div><div class="row gap mist sm">${ic("pin", 16)} Near ${esc(DB.me().city)}</div></div>
+      return U.wrap(`<div class="row jb wrap gap"><div><h1>Events</h1><p class="mist">Live shows from artists you follow and listen to.</p></div>${DB.me().city ? `<div class="row gap mist sm">${ic("pin", 16)} Near ${esc(DB.me().city)}</div>` : ""}</div>
         <div class="pills" style="margin:16px 0"><a class="pill ${city === "all" ? "on" : ""}" href="#/events">All cities</a>${cities.map((c) => `<a class="pill ${city === c ? "on" : ""}" href="#/events?city=${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>
         ${mine.length ? `${U.shead("Your reminders & tickets")}<div class="col-flex" style="gap:10px;margin-bottom:10px">${mine.map(U.eventRow).join("")}</div>` : ""}
         ${U.shead("Upcoming")}<div class="col-flex" style="gap:10px" data-reveal>${list.map(U.eventRow).join("") || U.empty("cal", "No shows in this city", "Try another city.")}</div>
