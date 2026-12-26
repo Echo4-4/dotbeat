@@ -42,3 +42,9 @@
 
 Lists take `limit` (default 20, max 50) and `cursor`, and return `{ items, nextCursor }`.
 `duration` is in seconds; `durationText` is the readable form (`3:42`, `1:02:05`).
+
+## Search (no sign-in needed)
+
+- `GET /api/v1/search?q=ada&type=songs` (song titles, the default) or `type=artists` (artist names)
+
+Takes `limit` and `cursor`, and returns `{ items, nextCursor }`.

@@ -5,12 +5,12 @@ import { supabase } from './supabase';
 
 export const catalogue = Router();
 
-const ARTIST_COLUMNS = 'id,name,image_url';
+export const ARTIST_COLUMNS = 'id,name,image_url';
 // audio_url is left out on purpose: playback waits for licensed audio and private storage.
-const SONG_COLUMNS = 'id,title,genre,duration,cover_url,artists(id,name)';
+export const SONG_COLUMNS = 'id,title,genre,duration,cover_url,artists(id,name)';
 
-type ArtistRow = { id: number; name: string | null; image_url: string | null };
-type SongRow = {
+export type ArtistRow = { id: number; name: string | null; image_url: string | null };
+export type SongRow = {
   id: number; title: string | null; genre: string | null; duration: number | null;
   cover_url: string | null; artists: { id: number; name: string | null } | null;
 };
@@ -23,8 +23,8 @@ function durationText(total: number | null) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-const artist = (a: ArtistRow) => ({ id: a.id, name: a.name, imageUrl: a.image_url });
-const song = (s: SongRow) => ({
+export const artist = (a: ArtistRow) => ({ id: a.id, name: a.name, imageUrl: a.image_url });
+export const song = (s: SongRow) => ({
   id: s.id, title: s.title, genre: s.genre,
   duration: s.duration, durationText: durationText(s.duration), // duration is in seconds
   coverUrl: s.cover_url, artist: s.artists,
@@ -38,13 +38,13 @@ function positiveInt(value: unknown, name: string) {
 }
 
 // Keyset pagination on id: stays fast and does not skip rows when new ones are added.
-function page(query: Record<string, unknown>) {
+export function page(query: Record<string, unknown>) {
   const limit = query.limit === undefined ? 20 : Math.min(positiveInt(query.limit, 'limit'), 50);
   const after = query.cursor === undefined ? 0 : positiveInt(query.cursor, 'cursor');
   return { limit, after };
 }
 
-function check(r: { error: { code?: string; message: string } | null; status: number }) {
+export function check(r: { error: { code?: string; message: string } | null; status: number }) {
   if (!r.error) return;
   console.error('catalogue', r.status, r.error.code, r.error.message);
   if (!r.status || r.status >= 500) fail(503, 'UNAVAILABLE', 'The service is not responding. Try again shortly.');
@@ -52,7 +52,7 @@ function check(r: { error: { code?: string; message: string } | null; status: nu
 }
 
 // One extra row is fetched to find out whether there is a next page.
-function toPage<R extends { id: number }, T>(rows: R[], limit: number, map: (r: R) => T) {
+export function toPage<R extends { id: number }, T>(rows: R[], limit: number, map: (r: R) => T) {
   const shown = rows.slice(0, limit);
   return {
     items: shown.map(map),
