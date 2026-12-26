@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express, { NextFunction, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
@@ -28,6 +29,13 @@ const browseLimiter = rateLimit({
 app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search'], browseLimiter);
 app.use('/api/v1', catalogue);
 app.use('/api/v1', search);
+
+// Serve the frontend from the same origin. Only these paths are public: never the whole repo, which holds server/.env.
+const ROOT = path.resolve(__dirname, '../..');
+app.use('/css', express.static(path.join(ROOT, 'css')));
+app.use('/js', express.static(path.join(ROOT, 'js')));
+app.get(['/', '/index.html'], (_req, res) => res.sendFile(path.join(ROOT, 'index.html')));
+app.get('/logo.png', (_req, res) => res.sendFile(path.join(ROOT, 'logo.png')));
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ApiError) {
