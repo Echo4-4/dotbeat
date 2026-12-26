@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import type { Session, User } from '@supabase/supabase-js';
-import { fail } from './errors';
+import { authFail, fail, isOutage } from './errors';
 import { supabase } from './supabase';
 
 const secure = () => process.env.COOKIE_SECURE !== 'false';
@@ -34,6 +34,7 @@ export async function requireUser(req: Request) {
   const token = req.cookies?.dotbeat_access;
   if (typeof token !== 'string') fail(401, 'UNAUTHENTICATED', 'Sign in to continue.');
   const { data, error } = await supabase().auth.getUser(token);
+  if (error && (error.status === 429 || isOutage(error))) authFail(error);
   if (error || !data.user) fail(401, 'TOKEN_EXPIRED', 'Your session has expired. Sign in again.');
   return { user: data.user, token, db: supabase(token) };
 }

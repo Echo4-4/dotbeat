@@ -5,9 +5,16 @@ export function fail(status: number, code: string, message: string): never {
   throw new ApiError(status, code, message);
 }
 
+// True when Supabase timed out, was unreachable or broke. This says nothing about the user's session.
+export const isOutage = (e: { status?: number }) => !e.status || e.status >= 500;
+
 // Translate Supabase Auth errors into our { error: { code, message } } codes.
 export function authFail(e: { code?: string; status?: number }): never {
   if (e.status === 429) fail(429, 'RATE_LIMITED', 'Too many attempts. Try again later.');
+  if (isOutage(e)) {
+    console.error('Supabase unavailable', e.status, e.code);
+    fail(503, 'UNAVAILABLE', 'The service is not responding. Try again shortly.');
+  }
   switch (e.code) {
     case 'invalid_credentials': return fail(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     case 'email_not_confirmed': return fail(403, 'EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
