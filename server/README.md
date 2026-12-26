@@ -48,6 +48,11 @@ Lists take `limit` (default 20, max 50) and `cursor`, and return `{ items, nextC
 - `GET /api/v1/me/likes` (newest first, takes `limit` and `cursor`)
 - `PUT` and `DELETE /api/v1/me/likes/:songId`
 
+## Playlists (sign-in required, own playlists only)
+
+- `GET` and `POST /api/v1/me/playlists`; `GET`, `PATCH`, `DELETE /api/v1/me/playlists/:id`
+- `GET /api/v1/me/playlists/:id/songs`; `PUT` and `DELETE .../songs/:songId`
+
 ## Search (no sign-in needed)
 
 - `GET /api/v1/search?q=ada&type=songs` (song titles, the default) or `type=artists` (artist names)
