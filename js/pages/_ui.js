@@ -29,7 +29,7 @@
 
   /* full track table */
   U.tlist = (ids, list, o = {}) => `<div class="tlist ${o.album ? "album" : ""}" ${o.reveal === false ? "" : "data-reveal"}>
-    <div class="th"><span>#</span><span>TITLE</span>${o.album ? `<span class="c-plays">PLAYS</span>` : `<span class="c-al">ALBUM</span><span class="c-date">${o.dateLabel || "PLAYS"}</span>`}<span></span><span class="c-dur">${ic("clock", 15)}</span><span></span></div>
+    <div class="th"><span>#</span><span>TITLE</span>${o.album ? `<span class="c-plays"></span>` : `<span class="c-al">ALBUM</span><span class="c-date"></span>`}<span></span><span class="c-dur">${ic("clock", 15)}</span><span></span></div>
     ${ids.map((id, i) => {
       const t = DB.tr[id]; if (!t) return "";
       const ar = DB.ar[t.artist], al = DB.al[t.album], on = U.isCur(id);
@@ -37,7 +37,7 @@
         <button class="trk-hit" data-act="play" data-id="${id}" data-list="${list}" aria-label="Play ${esc(t.title)}"></button>
         <span class="num"><span class="nn">${i + 1}</span><span class="pi">${ic("play", 14, 1)}</span>${DB.eq()}</span>
         <span class="t">${o.album ? "" : DB.tArt(id)}<span style="min-width:0"><b>${esc(t.title)}</b><a class="sm mist" href="#/artist/${ar.id}">${esc(ar.name)}</a></span></span>
-        ${o.album ? `<span class="c-plays">${DB.num(t.plays)}</span>` : `<a class="c-al ell" href="#/album/${al.id}">${esc(al.title)}</a><span class="c-date">${o.dateFn ? o.dateFn(id, i) : DB.short(t.plays)}</span>`}
+        ${o.album ? `<span class="c-plays"></span>` : `<a class="c-al ell" href="#/album/${al.id}">${esc(al.title)}</a><span class="c-date"></span>`}
         ${DB.heart(id)}<span class="c-dur">${DB.fmt(t.dur)}</span>
         <button class="more mist" data-act="track-menu" data-id="${id}" aria-label="More options">${ic("more", 18)}</button>
       </div>`;
@@ -58,13 +58,6 @@
   };
   U.cards = (items, o = {}) => `<div class="${o.scroll ? "hscroll" : "cards"} ${o.all ? "all" : ""}" data-reveal>${items.join("")}</div>`;
 
-  /* person row */
-  U.person = (u, o = {}) => {
-    const me = u.id === "jordan", on = DB.has("followUsers", u.id);
-    const lt = u.listening && DB.tr[u.listening];
-    return `<div class="person"><a class="hit" href="#/user/${u.id}" aria-label="${esc(u.name)}"></a>${DB.uArt(u)}<div class="f"><b>${esc(u.name)}</b><div class="mist sm">@${esc(u.handle)}${o.sub ? " · " + o.sub : ` · ${u.mutual} mutual`}</div>${lt && o.listening !== false ? `<div class="sm" style="margin-top:3px">${DB.eq()} <span class="mist">${esc(lt.title)}</span></div>` : ""}</div>
-      ${me ? "" : `<button class="btn sm ${on ? "following" : ""}" data-act="follow-user" data-id="${u.id}" aria-pressed="${on}">${on ? `${ic("ucheck", 16)}Following` : `${ic("uplus", 16)}${u.follows_me ? "Follow back" : "Follow"}`}</button>`}</div>`;
-  };
   U.followArtistBtn = (id, cls = "") => { const on = DB.has("followArtists", id); return `<button class="btn ${on ? "o following" : "w"} ${cls}" data-act="follow-artist" data-id="${id}" aria-pressed="${on}">${on ? `${ic("ucheck", 16)}Following` : `${ic("uplus", 16)}Follow`}</button>`; };
 
   U.empty = (icon, title, text, cta) => `<div class="empty">${ic(icon, 42)}<h2>${title}</h2><p class="mist">${text}</p>${cta || ""}</div>`;

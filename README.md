@@ -52,7 +52,7 @@ css/
   style.css           layout, components, light theme, responsive breakpoints
   motion.css          every animation, gated by Motion settings
 js/
-  data.js                 demo catalogue (artists, albums, tracks, people, events, …)
+  data.js                 demo catalogue (artists, albums, tracks, events, …)
   core.js                 icons, generative artwork, state (localStorage), toast/modal helpers
   api.js                  calls to the API, who is signed in
   player.js               queue + playback clock + beat signal for visualizers
@@ -70,15 +70,15 @@ js/
 | Account & settings | `profile` `settings/(account, privacy, playback, notifications, appearance, motion, data)` `notifications` |
 | Discovery | `search?q=` `genre/:id` `explore` `charts` `new` `foryou` |
 | Playback | `now` (artwork, visualizer, lyrics, up next) `lyrics` `lyrics/:id` (synced) `radio` `radio/:id` `radio?seed=:artist` |
-| Social | `activity` `room` (synced listening + chat) `comments/:trackId` `people` `user/:id` `messages` `messages/:id` |
-| Library | `albums` `artists` `history` `downloads` `folders` `folders/:id` `liked` |
-| Artist & creator | `album/:id` (tracklist, release info, credits) `dashboard` (stats, uploads, fan insights) `merch` `events` |
+| Social (real accounts, needs the API) | `people` (also `social`) `user/:id` `messages` `messages/:userId` (deleted after 24 hours); `activity` and `room` say "coming soon" |
+| Library | `albums` `artists` `history` `downloads` `liked` |
+| Artist & creator | `album/:id` (tracklist, release info, credits) `merch` `events` |
 | Utility | `help` `about` `terms` `privacy` `offline` and a 404 for any unknown route |
-| Engagement | `leaderboard` `challenges` `badges` `rewind` |
+| Engagement | `rewind` (from what was played on this device); `leaderboard`, `challenges` and `badges` say "coming soon" |
 
 Every button either navigates (`href="#/…"`) or runs a registered action (`data-act="…"`, see
 `DB.actions` in `app.js`). Likes, follows, saves, downloads, playlists, cart, reminders and settings
-persist in `localStorage` (`dotbeat.state.v1`). Settings → Data & storage → Reset restores the defaults.
+persist in `localStorage` (`dotbeat.state.v2`, one library per account). Settings → Data & storage → Clear empties them.
 
 There are no audio files yet. `player.js` simulates playback on a clock and produces a beat signal
 from each track's BPM, which drives the visualizers. To add real audio, swap the clock in

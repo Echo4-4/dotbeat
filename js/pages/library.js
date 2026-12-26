@@ -1,7 +1,7 @@
 /* Library: Saved, Liked, Playlist, Album, Albums, Artists, History, Downloads, Folders */
 (function () {
   const DB = window.DB, ic = DB.ic, esc = DB.esc, U = DB.ui;
-  const libTabs = (cur) => U.tabs([["#/library", "Saved"], ["#/liked", "Liked songs"], ["#/albums", "Albums"], ["#/artists", "Artists"], ["#/folders", "Folders"], ["#/history", "History"], ["#/downloads", "Downloads"]], cur);
+  const libTabs = (cur) => U.tabs([["#/library", "Saved"], ["#/liked", "Liked songs"], ["#/albums", "Albums"], ["#/artists", "Artists"], ["#/history", "History"], ["#/downloads", "Downloads"]], cur);
   const head = (title, sub, cur, extra = "") => `<div class="row jb wrap gap"><div><h1>${title}</h1>${sub ? `<p class="mist">${sub}</p>` : ""}</div><div class="row gap">${extra}</div></div>${libTabs(cur)}`;
 
   /* ---------- Library (saved) ---------- */
@@ -35,7 +35,7 @@
       return U.wrap(`<div class="ph" style="--ph1:#b0222c"><div class="phart" style="width:210px;height:210px;border-radius:18px;background:linear-gradient(135deg,#ff3b47,#5a0a12);display:grid;place-items:center;box-shadow:0 24px 50px #0008">${ic("heart", 80, 1)}</div>
           <div><div class="eyebrow">Playlist</div><h1>Liked Songs</h1><div class="meta">${DB.meArt()}<b>${esc(DB.me().name)}</b> · ${ids.length} songs · ${DB.mins(ids)} min</div></div></div>
         <div class="actions">${U.playBtn("liked:liked", "Liked Songs")}${U.shuffleBtn("liked:liked")}<button class="ico ${DB.has("downloads", "liked") ? "red" : ""}" data-act="download" data-id="liked" aria-label="Download" data-tip="Download">${ic("dl", 18)}</button></div>
-        ${ids.length ? U.tlist(ids, "liked:liked", { dateLabel: "PLAYS" }) : U.empty("heart", "Songs you like will appear here", "Tap the heart on any song to save it.", `<a class="btn" href="#/explore">Find songs</a>`)}`, { crumbs: [["Library", "#/library"], ["Liked Songs"]] });
+        ${ids.length ? U.tlist(ids, "liked:liked") : U.empty("heart", "Songs you like will appear here", "Tap the heart on any song to save it.", `<a class="btn" href="#/explore">Find songs</a>`)}`, { crumbs: [["Library", "#/library"], ["Liked Songs"]] });
     },
     after: (v) => { const s = DB.$(".ph .meta svg.art", v); if (s) { s.style.width = "26px"; s.style.height = "26px"; } }
   });
@@ -44,20 +44,18 @@
   DB.page("playlist/:id", {
     title: (p) => U.plTitle(p.id), nav: "library", valid: (p) => !!U.getPl(p.id), live: ["track", "queue"],
     render: (p) => {
-      const pl = U.getPl(p.id), key = `playlist:${pl.id}`, mine = pl.owner === "jordan", saved = DB.has("savedPlaylists", pl.id), dl = DB.has("downloads", pl.id);
-      const owner = mine ? DB.me() : DB.user(pl.owner) || { name: "DotBeat", id: "" };
-      const folder = pl.folder && DB.D.folders.find((f) => f.id === pl.folder);
+      const pl = U.getPl(p.id), key = `playlist:${pl.id}`, mine = !DB.pl[pl.id], saved = DB.has("savedPlaylists", pl.id), dl = DB.has("downloads", pl.id);
+      const owner = mine ? DB.me() : { name: "DotBeat", id: "dotbeat" };
       const recs = DB.D.tracks.filter((t) => !pl.tracks.includes(t.id)).slice(0, 5);
-      return U.wrap(`<div class="ph bleed" style="--ph1:${pl.c1}">${DB.plArt(pl)}<div><div class="eyebrow">${pl.public === false ? ic("lock", 13) + " Private playlist" : "Public playlist"}</div><h1>${esc(pl.title)}</h1><p class="desc">${esc(pl.desc || "")}</p>
-          <div class="meta">${mine ? DB.meArt() : DB.uArt(owner)}<a href="${mine ? "#/profile" : "#/user/" + owner.id}" class="b">${esc(owner.name)}</a> · ${DB.num(pl.saves || 0)} saves · ${pl.tracks.length} songs, ${DB.mins(pl.tracks)} min${folder ? ` · in <a href="#/folders/${folder.id}" style="text-decoration:underline">${esc(folder.name)}</a>` : ""}</div></div></div>
+      return U.wrap(`<div class="ph bleed" style="--ph1:${pl.c1}">${DB.plArt(pl)}<div><div class="eyebrow">${mine ? "Your playlist" : "Playlist"}</div><h1>${esc(pl.title)}</h1><p class="desc">${esc(pl.desc || "")}</p>
+          <div class="meta">${mine ? DB.meArt() : DB.uArt(owner)}<b>${esc(owner.name)}</b> · ${pl.tracks.length} songs, ${DB.mins(pl.tracks)} min</div></div></div>
         <div class="actions">${U.playBtn(key, pl.title)}${U.shuffleBtn(key)}
           ${mine ? "" : `<button class="ico ${saved ? "red" : ""}" data-act="save-playlist" data-id="${pl.id}" aria-pressed="${saved}" aria-label="Save playlist" data-tip="${saved ? "Saved" : "Save"}">${ic("heart", 17, saved)}</button>`}
           <button class="ico ${dl ? "red" : ""}" data-act="download" data-id="${pl.id}" aria-pressed="${dl}" aria-label="Download" data-tip="${dl ? "Downloaded" : "Download"}">${ic("dl", 18)}</button>
           <button class="ico" data-act="share" data-title="${esc(pl.title)}" aria-label="Share" data-tip="Share">${ic("share", 18)}</button>
-          <a class="ico" href="#/room" aria-label="Play in a listening room" data-tip="Listen together">${ic("headph", 18)}</a>
-          <span class="sp" style="flex:1"></span><a class="btn gy sm" href="#/comments/${pl.tracks[0] || "velvet-static"}">${ic("chat", 15)}Comments</a></div>
-        ${pl.tracks.length ? U.tlist(pl.tracks, key, { dateLabel: "PLAYS" }) : U.empty("note", "This playlist is empty", "Add songs from the suggestions below, or with ⋯ → Add to playlist anywhere.")}
-        ${mine || pl.id === "discover-weekly" ? `${U.shead("Recommended songs")}<p class="mist sm" style="margin:-6px 0 8px">Based on what's in this playlist</p>${recs.map((t) => `<div class="trk"><button class="trk-hit" data-act="play" data-id="${t.id}" aria-label="Play ${esc(t.title)}"></button>${DB.tArt(t.id)}<div class="f"><div class="t">${esc(t.title)}</div><div class="a">${esc(DB.ar[t.artist].name)}</div></div><button class="btn o sm" data-act="add-to" data-pl="${pl.id}" data-id="${t.id}">Add</button></div>`).join("")}` : ""}`, { crumbs: [["Library", "#/library"], ["Playlists", "#/library?f=playlists"], [pl.title]] });
+          </div>
+        ${pl.tracks.length ? U.tlist(pl.tracks, key) : U.empty("note", "This playlist is empty", "Add songs from the suggestions below, or with ⋯ → Add to playlist anywhere.")}
+        ${mine ? `${U.shead("Recommended songs")}<p class="mist sm" style="margin:-6px 0 8px">Based on what's in this playlist</p>${recs.map((t) => `<div class="trk"><button class="trk-hit" data-act="play" data-id="${t.id}" aria-label="Play ${esc(t.title)}"></button>${DB.tArt(t.id)}<div class="f"><div class="t">${esc(t.title)}</div><div class="a">${esc(DB.ar[t.artist].name)}</div></div><button class="btn o sm" data-act="add-to" data-pl="${pl.id}" data-id="${t.id}">Add</button></div>`).join("")}` : ""}`, { crumbs: [["Library", "#/library"], ["Playlists", "#/library?f=playlists"], [pl.title]] });
     },
     after: (v) => { const s = DB.$(".ph .meta svg.art", v); if (s) { s.style.width = "26px"; s.style.height = "26px"; } }
   });
@@ -111,7 +109,7 @@
       const list = DB.S.followArtists.map((id) => DB.ar[id]).filter(Boolean);
       const sugg = DB.D.artists.filter((a) => !DB.has("followArtists", a.id));
       return U.wrap(`${head("Artists", `Following ${list.length} artists`, "#/artists")}
-        ${list.length ? `<div class="cards all" data-reveal>${list.map((a) => U.tile("artist", a, { sub: DB.short(a.listeners) + " monthly listeners" })).join("")}</div>` : U.empty("user", "You're not following anyone yet", "Follow artists to get their new releases first.")}
+        ${list.length ? `<div class="cards all" data-reveal>${list.map((a) => U.tile("artist", a)).join("")}</div>` : U.empty("user", "You're not following anyone yet", "Follow artists to get their new releases first.")}
         ${sugg.length ? U.shead("Suggested artists") + `<div class="grid g2">${sugg.map((a) => `<div class="person"><a class="hit" href="#/artist/${a.id}" aria-label="${esc(a.name)}"></a>${DB.arArt(a)}<div class="f"><b>${esc(a.name)}</b><div class="mist sm">${esc(a.genres.join(" · "))}</div></div>${U.followArtistBtn(a.id, "sm")}</div>`).join("")}</div>` : ""}`);
     }
   });
@@ -121,11 +119,11 @@
     title: "History", nav: "library", tab: "library", live: ["track"],
     render: () => {
       const ids = DB.S.history.filter((id) => DB.tr[id]);
-      const groups = [["Today", ids.slice(0, 4)], ["Yesterday", ids.slice(4, 8)], ["Earlier this week", ids.slice(8)]].filter((g) => g[1].length);
+      const groups = ids.length ? [["Most recent first", ids]] : [];
       return U.wrap(`${head("History", "Everything you've played recently", "#/history", `<button class="btn gy sm" data-act="play-list" data-list="history:x">${ic("play", 14, 1)}Play all</button>`)}
-        ${groups.length ? groups.map(([g, list]) => `<h3 class="mist" style="margin:18px 0 6px">${g}</h3><div data-reveal>${list.map((id, i) => U.trk(id, { list: "history:x", extra: `<span class="sm mist hide-m">${g === "Today" ? ["2m ago", "18m ago", "1h ago", "3h ago"][i] : g === "Yesterday" ? "Yesterday" : "Mon"}</span>` })).join("")}</div>`).join("")
+        ${groups.length ? groups.map(([g, list]) => `<h3 class="mist" style="margin:18px 0 6px">${g}</h3><div data-reveal>${list.map((id, i) => U.trk(id, { list: "history:x" })).join("")}</div>`).join("")
           : U.empty("hist", "No listening history", "Songs you play will show up here.", `<a class="btn" href="#/home">Start listening</a>`)}
-        ${U.shead("Recently viewed artists")}${U.cards([...new Set(ids.map((id) => DB.tr[id].artist))].slice(0, 5).map((a) => U.tile("artist", DB.ar[a])))}`);
+        ${ids.length ? U.shead("Artists you played") : ""}${U.cards([...new Set(ids.map((id) => DB.tr[id].artist))].slice(0, 5).map((a) => U.tile("artist", DB.ar[a])))}`);
     }
   });
 
@@ -141,21 +139,5 @@
           : U.empty("dl", "No downloads yet", "Tap the download icon on an album or playlist to listen without a connection.", `<a class="btn" href="#/library">Go to library</a>`)}`);
     },
     after: (v) => DB.$$(".person>svg.art", v).forEach((s) => (s.style.borderRadius = "10px"))
-  });
-
-  /* ---------- Folders ---------- */
-  DB.page("folders", {
-    title: "Folders", nav: "library", tab: "library",
-    render: () => U.wrap(`${head("Folders", "Group your playlists", "#/folders", `<button class="btn sm" data-act="new-playlist">${ic("plus", 15)}New playlist</button>`)}
-      <div class="grid g3" data-reveal>${DB.D.folders.map((f) => { const pls = DB.D.playlists.filter((p) => p.folder === f.id); return `<a class="folder" href="#/folders/${f.id}"><span class="fi" style="background:${f.color}">${ic("folder", 24)}</span><div class="f"><b>${esc(f.name)}</b><div class="mist sm">${pls.length} playlists</div></div>${ic("chevr", 18)}</a>`; }).join("")}</div>
-      ${U.shead("Not in a folder")}${U.cards([...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => !p.folder)].map((p) => U.tile("playlist", p)), { all: true })}`)
-  });
-  DB.page("folders/:id", {
-    title: (p) => DB.D.folders.find((f) => f.id === p.id).name, nav: "library", valid: (p) => DB.D.folders.some((f) => f.id === p.id),
-    render: (p) => {
-      const f = DB.D.folders.find((x) => x.id === p.id), pls = DB.D.playlists.filter((x) => x.folder === f.id);
-      return U.wrap(`<div class="row gap" style="margin-bottom:16px"><span class="fi" style="width:64px;height:64px;border-radius:16px;display:grid;place-items:center;color:#fff;background:${f.color}">${ic("folder", 30)}</span><div><div class="eyebrow mist">Folder</div><h1>${esc(f.name)}</h1><p class="mist">${pls.length} playlists</p></div></div>
-        ${pls.length ? `<div class="cards all" data-reveal>${pls.map((x) => U.tile("playlist", x)).join("")}</div>` : U.empty("folder", "This folder is empty", "Move playlists here from their menu.")}`, { crumbs: [["Library", "#/library"], ["Folders", "#/folders"], [f.name]] });
-    }
   });
 })();

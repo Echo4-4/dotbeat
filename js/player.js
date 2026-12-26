@@ -6,7 +6,7 @@
   const DB = window.DB;
   const listeners = [];
   const P = (DB.player = {
-    queue: [], idx: 0, pos: 138, playing: false, shuffle: false, repeat: "all", vol: 0.7, muted: false,
+    queue: [], idx: 0, pos: 0, playing: false, shuffle: false, repeat: "all", vol: 0.7, muted: false,
     ctx: { type: "playlist", id: "late-night-drive", title: "Late Night Drive" },
     beat: 0,
     on(fn) { listeners.push(fn); },
@@ -54,7 +54,7 @@
   P.removeAt = (i) => { if (i === P.idx) return; P.queue.splice(i, 1); if (i < P.idx) P.idx--; P.emit("queue"); };
   P.move = (from, to) => { const [x] = P.queue.splice(from, 1); P.queue.splice(to, 0, x); if (from === P.idx) P.idx = to; else if (from < P.idx && to >= P.idx) P.idx--; else if (from > P.idx && to <= P.idx) P.idx++; P.emit("queue"); };
   P.clearUpNext = () => { P.queue = P.queue.slice(0, P.idx + 1); P.emit("queue"); };
-  P.remember = (id) => { const h = DB.S.history; const i = h.indexOf(id); if (i >= 0) h.splice(i, 1); h.unshift(id); h.length = Math.min(h.length, 60); DB.save(); };
+  P.remember = (id) => { DB.S.plays[id] = (DB.S.plays[id] || 0) + 1; const h = DB.S.history; const i = h.indexOf(id); if (i >= 0) h.splice(i, 1); h.unshift(id); h.length = Math.min(h.length, 60); DB.save(); };
 
   /* lyrics: synced line for the current position */
   P.lyrics = (id) => DB.D.lyrics[id] || null;

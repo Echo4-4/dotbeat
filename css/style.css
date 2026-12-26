@@ -54,9 +54,12 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 .col{display:flex;align-items:center;gap:12px;padding:6px;margin:0 -6px;border-radius:10px;transition:background .2s}.col:hover{background:var(--sf)}
 .col svg.art{width:38px;height:38px;border-radius:8px;flex:none}.col div{font-size:13px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.col span{display:block;color:var(--mist);font-size:11px;font-weight:500}.col .round{border-radius:50%}
 .newc{color:var(--red);font-weight:600;margin:10px 4px 18px;display:flex;gap:6px;align-items:center}
-.collapse{margin-top:auto;display:flex;gap:10px;align-items:center;background:var(--sf);padding:12px 14px;border-radius:12px;color:var(--mist);width:100%}
+.collapse{margin-top:auto;display:flex;gap:10px;align-items:center;background:var(--sf);padding:12px 14px;border-radius:12px;color:var(--mist);width:100%;position:sticky;bottom:-8px;z-index:2;flex:none;box-shadow:0 0 0 8px var(--bg),0 20px 0 8px var(--bg)}
+.rl>.sm2:last-child{position:sticky;bottom:-8px;z-index:2;flex:none;box-shadow:0 0 0 8px var(--bg),0 14px 0 8px var(--bg)}
 .rail #side{align-items:center;padding:20px 0}.rail #side .full{display:none}
 .rl{display:none;flex-direction:column;align-items:center;gap:14px;flex:1;width:100%}.rail .rl{display:flex}
+.rail-nav .rb{position:relative}.rail-nav .badge-n{position:absolute;top:-3px;right:-5px;margin:0;padding:0 5px;font-size:10px}.badge-n[hidden]{display:none}
+.user-top>svg.art{width:110px;height:110px;border-radius:50%;border:3px solid var(--red)}
 .rail-nav{display:flex;flex-direction:column;gap:6px}
 .rl .logo2 img{width:42px}
 .rb{width:44px;height:44px;border-radius:50%;background:var(--sf);display:grid;place-items:center;color:var(--tx2);flex:none;position:relative;transition:background .2s,color .2s}
@@ -245,10 +248,12 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 
 /* ---------- auth pages ---------- */
 #bare{height:100%;overflow:auto}
-.auth{display:grid;grid-template-columns:1fr 1fr;min-height:100%;padding:16px}
-.coll{border-radius:28px;position:relative;overflow:hidden;background:#101013;min-height:560px;color:#fff}
-.coll .g2{position:absolute;inset:-12%;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;transform:rotate(8deg)}.coll .g2 svg{width:100%;aspect-ratio:1;border-radius:26px}
-.coll .cp{position:absolute;inset:auto 0 0;padding:40px 46px;background:linear-gradient(transparent,#000 55%)}.cp h1{font-size:46px;line-height:1.08;letter-spacing:-1.5px;margin:24px 0 12px}
+.auth{display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:100vh;min-height:100dvh;padding:16px}
+/* The artwork panel always fills the height of the window. Its tiles and text are sized from the panel itself
+   (cqw/cqh), so it covers any screen, from a small laptop to an ultrawide. */
+.coll{position:sticky;top:16px;align-self:start;height:calc(100vh - 32px);height:calc(100dvh - 32px);container-type:size;border-radius:28px;overflow:hidden;background:#101013;color:#fff}
+.coll .g2{--w:max(130cqw,95cqh);position:absolute;left:50%;top:50%;width:var(--w);display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--w)*.025);transform:translate(-50%,-50%) rotate(8deg)}.coll .g2 svg{width:100%;aspect-ratio:1;border-radius:14%}
+.coll .cp{position:absolute;inset:auto 0 0;padding:clamp(20px,6cqw,72px);padding-top:clamp(60px,18cqh,200px);background:linear-gradient(transparent,#000000d0 45%,#000)}.cp h1{font-size:clamp(26px,min(7.4cqw,9cqh),84px);line-height:1.08;letter-spacing:-.03em;margin:clamp(10px,2.4cqh,24px) 0 clamp(8px,1.4cqh,14px)}.cp p{font-size:clamp(14px,2.1cqw,20px);max-width:32em!important}
 .fm{max-width:420px;margin:auto;width:100%;padding:30px 0}.fm h1{font-size:34px;margin:30px 0 6px}
 .soc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.soc button{height:48px;border:1px solid var(--ln);border-radius:14px;display:flex;gap:8px;align-items:center;justify-content:center;font-weight:600;position:relative;overflow:hidden}
 .soc button:hover{background:var(--sf)}
@@ -322,7 +327,7 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 .floatemo{position:fixed;z-index:60;pointer-events:none;font-size:24px}
 .cmt{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--ln)}.cmt>svg.art{width:40px;height:40px;border-radius:50%;flex:none}
 .cmt .lk{display:flex;align-items:center;gap:4px;color:var(--mist);font-size:12px}.cmt .lk.red{color:var(--red)}
-.msgs-lay{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;height:calc(100vh - var(--player) - 120px);min-height:420px;border:1px solid var(--ln);border-radius:20px;overflow:hidden}
+.msgs-lay{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;height:calc(100vh - var(--player) - 210px);min-height:420px;border:1px solid var(--ln);border-radius:20px;overflow:hidden}
 .convs{border-right:1px solid var(--ln);overflow:auto}.conv{display:flex;gap:12px;align-items:center;padding:14px 16px}.conv:hover{background:var(--sf)}.conv.on{background:var(--sf)}.conv svg.art{width:44px;height:44px;border-radius:50%}
 .thread{display:flex;flex-direction:column;min-width:0}.thread .th-h{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--ln)}.thread .th-h svg.art{width:38px;height:38px;border-radius:50%}
 .msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column}
@@ -396,7 +401,7 @@ body.is-offline #mhead:after,body.is-offline .top:after{content:"Offline";positi
   .tlist.album .th,.tlist.album .tr{grid-template-columns:34px minmax(0,1fr) 40px 54px 32px}.tlist.album .c-plays{display:none}
   .cards{grid-template-columns:repeat(3,minmax(0,1fr))}.cards>*:nth-child(n+4){display:none}.genres{grid-template-columns:repeat(3,minmax(0,1fr))}.hscroll{grid-auto-columns:calc((100% - 32px)/3)}
   .lg{grid-template-columns:repeat(3,minmax(0,1fr))}.lg .liked{grid-column:1/-1;grid-row:auto;min-height:180px}
-  .auth{grid-template-columns:1fr}.auth .coll{display:none}
+  .auth{grid-template-columns:1fr;align-content:start}.coll{position:relative;top:0;height:clamp(150px,26vh,340px)}.coll .cp p,.coll .cp .tag{display:none}.coll .cp{padding:50px 22px 18px}.cp h1{font-size:clamp(24px,6cqw,44px);margin:0}
   .msgs-lay{grid-template-columns:240px minmax(0,1fr)}
   .nowp .grid-np{grid-template-columns:1fr;max-width:520px}.np-disc{max-width:380px;margin:0 auto}
   .lb-row{grid-template-columns:40px 42px minmax(0,1fr) 90px}.lb-row .c-x{display:none}

@@ -112,7 +112,7 @@
   DB.init = function (data) {
     DB.D = data;
     DB.tr = by(data.tracks); DB.ar = by(data.artists); DB.al = by(data.albums); DB.pl = by(data.playlists);
-    DB.pp = by(data.people); DB.gn = by(data.genres); DB.st = by(data.stations); DB.ev = by(data.events);
+    DB.gn = by(data.genres); DB.st = by(data.stations); DB.ev = by(data.events);
   };
   DB.trk = (id) => DB.tr[id];
   DB.albumOf = (t) => DB.al[t.album];
@@ -121,11 +121,12 @@
   DB.alArt = (a, cls) => DB.A(a.art, a.c1, a.c2, cls);
   DB.plArt = (p, cls) => DB.A(p.art, p.c1, p.c2, cls);
   DB.arArt = (a, cls) => DB.A(a.art, a.c1, a.c2, cls);
-  DB.uArt = (u, cls) => DB.A("person", u.c1 || "#220a10", u.color, cls);
+  /* A person's picture. The colour comes from their id, never from text they typed. */
+  const FACES = [["#4a1219", "#ff7a6b"], ["#1a1f4d", "#8da2ff"], ["#0f4a3a", "#3dff9a"], ["#5a2a9a", "#ff7ad0"], ["#4a2a0a", "#ffc16a"], ["#0a3a44", "#3fd0e0"]];
+  DB.uArt = (u, cls) => { const c = FACES[[...String(u.id)].reduce((n, x) => n + x.charCodeAt(0), 0) % FACES.length]; return DB.A("person", c[0], c[1], cls); };
   DB.me = () => DB.D.user;
   DB.handleCity = (u) => [u.handle && "@" + u.handle, u.city].filter(Boolean).map(DB.esc).join(" · ");
   DB.meArt = (cls) => DB.A("person", "#0b3b30", "#2ad49a", cls);
-  DB.user = (id) => (id === "jordan" || id === DB.D.user.handle ? { ...DB.D.user, id: "jordan", me: true } : DB.pp[id]);
 
   /* ---------- Formatting ---------- */
   DB.esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -138,24 +139,15 @@
   DB.mins = (ids) => Math.round(ids.reduce((s, id) => s + (DB.tr[id]?.dur || 0), 0) / 60);
 
   /* ---------- Persisted state (localStorage) ---------- */
-  const KEY = "dotbeat.state.v1";
+  const KEY = "dotbeat.state.v2";
+  /* what belongs to a person, as opposed to this device's settings */
+  const library = () => ({ liked: [], savedAlbums: [], savedPlaylists: [], followArtists: [], downloads: [], history: [], plays: {}, myPlaylists: [], cart: [], reminders: [] });
   const defaults = () => ({
     session: false,
     user: null,
     demo: false,
-    liked: ["velvet-static", "neon-prayer", "runaway-frequency", "low-tide-hearts", "satellite-love", "glass-garden", "midnight-in-lagos", "slow-burn"],
-    savedAlbums: ["afterglow-district", "salt-silver", "greenhouse", "island-hours", "wide-open", "embers"],
-    savedPlaylists: ["late-night-drive", "focus-flow", "afro-sunsets", "gym-mode", "sunday-reset"],
-    followArtists: ["nova-reyes", "kairo", "ivy-ray", "tobi-ade", "luma-vale"],
-    followUsers: DB.D ? DB.D.people.filter((p) => p.i_follow).map((p) => p.id) : [],
-    downloads: ["afterglow-district", "late-night-drive", "focus-flow"],
-    history: ["velvet-static", "low-tide-hearts", "gold-teeth-summer", "midnight-in-lagos", "glass-garden", "neon-prayer", "paper-satellites", "slow-burn", "heartbeat-protocol", "cold-coffee-mornings"],
-    myPlaylists: [],
-    readNotifs: 0,
-    sent: {},
-    cart: [],
-    reminders: [],
-    challengesJoined: ["afro-week", "new-artists", "streak-50"],
+    owner: null, // whose library this is: a user id, or "guest"
+    ...library(),
     settings: {
       theme: "dark", quality: "high", crossfade: 4, autoplay: true, normalize: true, explicit: true, gapless: true,
       privateSession: false, showActivity: true, publicPlaylists: true, shareListening: true, dataSaver: false,
@@ -164,14 +156,42 @@
     motion: null
   });
   DB.S = defaults();
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  /* v1 gave everyone the same example likes, follows and history. Keep only what people added themselves. */
+  const EXAMPLES = {
+    liked: ["velvet-static", "neon-prayer", "runaway-frequency", "low-tide-hearts", "satellite-love", "glass-garden", "midnight-in-lagos", "slow-burn"],
+    savedAlbums: ["afterglow-district", "salt-silver", "greenhouse", "island-hours", "wide-open", "embers"],
+    savedPlaylists: ["late-night-drive", "focus-flow", "afro-sunsets", "gym-mode", "sunday-reset"],
+    followArtists: ["nova-reyes", "kairo", "ivy-ray", "tobi-ade", "luma-vale"],
+    downloads: ["afterglow-district", "late-night-drive", "focus-flow"],
+    history: ["velvet-static", "low-tide-hearts", "gold-teeth-summer", "midnight-in-lagos", "glass-garden", "neon-prayer", "paper-satellites", "slow-burn", "heartbeat-protocol", "cold-coffee-mornings"]
+  };
+  function fromV1() {
+    const old = read("dotbeat.state.v1"); if (!old) return null;
+    const s = { owner: old.user ? old.user.id : old.demo ? "guest" : null };
+    for (const k of ["session", "user", "demo", "settings", "motion", "collapsed", "npMode", "myPlaylists", "cart", "reminders"]) if (old[k] !== undefined) s[k] = old[k];
+    for (const k in EXAMPLES) s[k] = (old[k] || []).filter((id) => !EXAMPLES[k].includes(id));
+    localStorage.removeItem("dotbeat.state.v1");
+    return s;
+  }
   DB.load = function () {
-    try { const raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw) DB.S = { ...defaults(), ...raw, settings: { ...defaults().settings, ...(raw.settings || {}) } }; else DB.S = defaults(); }
-    catch (e) { DB.S = defaults(); }
+    const raw = read(KEY) || fromV1() || {};
+    DB.S = { ...defaults(), ...raw, settings: { ...defaults().settings, ...(raw.settings || {}) } };
+    DB.save();
+  };
+  /* Several people can use one browser: put this person's library away and take out the next one's. */
+  DB.useLibrary = function (owner) {
+    const S = DB.S; if (S.owner === owner) return;
+    if (S.owner) {
+      try { localStorage.setItem(KEY + "." + S.owner, JSON.stringify(Object.fromEntries(Object.keys(library()).map((k) => [k, S[k]])))); } catch (e) { /* private mode */ }
+      Object.assign(S, library(), read(KEY + "." + owner));
+    }
+    S.owner = owner;
   };
   DB.save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB.S)); } catch (e) { /* private mode */ } };
   DB.has = (list, id) => DB.S[list].includes(id);
   DB.toggle = (list, id) => { const L = DB.S[list], i = L.indexOf(id); if (i >= 0) L.splice(i, 1); else L.unshift(id); DB.save(); return i < 0; };
-  DB.reset = () => { localStorage.removeItem(KEY); DB.S = defaults(); };
+  DB.reset = () => { const { session, user, demo, owner } = DB.S; DB.S = { ...defaults(), session, user, demo, owner }; DB.save(); };
 
   /* ---------- DOM helpers ---------- */
   DB.$ = (s, r = document) => r.querySelector(s);

@@ -147,7 +147,6 @@
   };
   const followBtn = (el, on, labelOn, labelOff) => { el.classList.toggle("o", on); el.classList.toggle("following", on); el.innerHTML = on ? `${ic("ucheck", 16)}${labelOn}` : `${ic("uplus", 16)}${labelOff}`; el.setAttribute("aria-pressed", on); if (on) DB.pop(el); };
   A["follow-artist"] = (el) => { const id = el.dataset.id, on = DB.toggle("followArtists", id); DB.$$(`[data-act="follow-artist"][data-id="${id}"]`).forEach((b) => followBtn(b, on, "Following", "Follow")); DB.toast(on ? `Following <b>${esc(DB.ar[id].name)}</b>` : `Unfollowed ${esc(DB.ar[id].name)}`, on ? "#/artists" : null, "Your artists"); };
-  A["follow-user"] = (el) => { const id = el.dataset.id, on = DB.toggle("followUsers", id), u = DB.pp[id]; DB.$$(`[data-act="follow-user"][data-id="${id}"]`).forEach((b) => followBtn(b, on, "Following", u.follows_me ? "Follow back" : "Follow")); DB.toast(on ? `Following <b>${esc(u.name)}</b>` : `Unfollowed ${esc(u.name)}`); };
   A["save-album"] = (el) => { const id = el.dataset.id, on = DB.toggle("savedAlbums", id); el.classList.toggle("red", on); el.innerHTML = ic(on ? "ok" : "plus", 18); el.setAttribute("aria-pressed", on); DB.pop(el); DB.toast(on ? `Saved <b>${esc(DB.al[id].title)}</b> to your library` : "Removed from your library", on ? "#/albums" : null, "Albums"); };
   A["save-playlist"] = (el) => { const id = el.dataset.id, on = DB.toggle("savedPlaylists", id); el.classList.toggle("red", on); el.innerHTML = ic("heart", 17, on); el.setAttribute("aria-pressed", on); if (on) DB.burst(el); DB.toast(on ? "Saved to your library" : "Removed from your library", on ? "#/library" : null, "Library"); };
   A.download = (el) => {
@@ -247,7 +246,6 @@
       <a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Go to song radio</a>
       <a href="#/album/${al.id}" data-act="close-modal">${ic("album", 17)}Go to album</a>
       <a href="#/artist/${ar.id}" data-act="close-modal">${ic("user", 17)}Go to artist</a>
-      <a href="#/comments/${t.id}" data-act="close-modal">${ic("chat", 17)}Comments & reactions</a>
       <a href="#/lyrics/${t.id}" data-act="close-modal">${ic("lyr", 17)}Lyrics</a>
       <button data-act="download" data-id="${al.id}">${ic("dl", 17)}${dl ? "Remove download" : "Download album"}</button>
       <button data-act="share" data-url="#/album/${al.id}" data-title="${esc(t.title)}">${ic("share", 17)}Share</button></div>`, "bottom");
@@ -255,10 +253,10 @@
   A["play-next"] = (el) => { P().playNext(el.dataset.id); DB.closeModal(); DB.toast(`<b>${esc(DB.tr[el.dataset.id].title)}</b> will play next`, "#/queue", "Queue"); };
   A["queue-add"] = (el) => { P().addToQueue(el.dataset.id); DB.closeModal(); DB.toast("Added to queue", "#/queue", "Queue"); };
   A["add-to-playlist"] = (el) => {
-    const id = el.dataset.id, mine = [...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => p.owner === "jordan")];
+    const id = el.dataset.id, mine = DB.S.myPlaylists;
     DB.modal(`<h2>Add to playlist</h2><p class="mist sm">${esc(DB.tr[id].title)}</p><div class="menu">${mine.map((p) => `<button data-act="add-to" data-pl="${p.id}" data-id="${id}">${DB.plArt(p)}${esc(p.title)}<span class="mist sm" style="margin-left:auto">${p.tracks.length}</span></button>`).join("")}<button data-act="new-playlist" data-id="${id}">${ic("plus", 17)}New playlist</button></div>`);
   };
-  A["add-to"] = (el) => { const p = DB.pl[el.dataset.pl] || DB.S.myPlaylists.find((x) => x.id === el.dataset.pl); if (!p.tracks.includes(el.dataset.id)) p.tracks.push(el.dataset.id); DB.save(); DB.closeModal(); DB.toast(`Added to <b>${esc(p.title)}</b>`, "#/playlist/" + p.id, "Open"); };
+  A["add-to"] = (el) => { const p = DB.S.myPlaylists.find((x) => x.id === el.dataset.pl); if (!p.tracks.includes(el.dataset.id)) p.tracks.push(el.dataset.id); DB.save(); DB.closeModal(); DB.toast(`Added to <b>${esc(p.title)}</b>`, "#/playlist/" + p.id, "Open"); };
   A["new-playlist"] = (el) => {
     const seed = el.dataset.id || "";
     DB.modal(`<h2>New collection</h2><form data-form="create-playlist"><label class="lbl">Name<div class="in"><input name="name" required maxlength="40" placeholder="My new playlist" value="My Playlist #${DB.S.myPlaylists.length + 1}"></div></label><label class="lbl">Description<div class="in"><input name="desc" maxlength="80" placeholder="Optional"></div></label><input type="hidden" name="seed" value="${seed}"><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">Create</button></div></form>`);
@@ -266,7 +264,7 @@
   A.share = (el) => {
     const url = location.href.split("#")[0] + (el.dataset.url || location.hash);
     DB.modal(`<h2>Share ${el.dataset.title ? `“${esc(el.dataset.title)}”` : "this page"}</h2><div class="in"><input value="${esc(url)}" readonly aria-label="Link"></div><div class="share-row">
-      <button data-act="copy" data-text="${esc(url)}">${ic("copy", 18)}Copy link</button><a href="#/messages" data-act="close-modal">${ic("msg", 18)}Send in DotBeat</a><a href="#/room" data-act="close-modal">${ic("headph", 18)}Play in a room</a><button data-act="close-modal">${ic("x", 18)}Close</button></div>`);
+      <button data-act="copy" data-text="${esc(url)}">${ic("copy", 18)}Copy link</button><a href="#/messages" data-act="close-modal">${ic("msg", 18)}Send in DotBeat</a><button data-act="close-modal">${ic("x", 18)}Close</button></div>`);
   };
   A.copy = (el) => { const t = el.dataset.text; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => DB.toast("Link copied"), () => DB.toast("Link ready — press Ctrl+C to copy")); DB.closeModal(); };
   A.cast = () => {
@@ -304,7 +302,7 @@
     DB.render({ keepScroll: true, silent: true });
   };
   A["preview-motion"] = () => { DB.confetti(); DB.toast("Preview: this is how milestone celebrations look"); };
-  A["reset-data"] = () => { const { user, demo } = DB.S; DB.reset(); Object.assign(DB.S, { session: true, user, demo }); DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
+  A["reset-data"] = () => { DB.reset(); DB.applyUser(); DB.applyMotion(); DB.applyTheme(); DB.toast("Your library and settings are cleared"); DB.render({ force: true }); if (DB.S.user) DB.loadProfile(); };
 
 
   /* commerce & events */
@@ -318,19 +316,8 @@
   };
   A.remind = (el) => { const on = DB.toggle("reminders", el.dataset.id); DB.closeModal(); DB.toast(on ? "We'll remind you before the show" : "Reminder removed"); DB.render({ keepScroll: true, silent: true }); };
 
-  /* social */
-  A.react = (el) => { DB.floatEmoji(el.dataset.e, el); const c = el.querySelector("b"); if (c) c.textContent = +c.textContent + 1; };
-  A["like-comment"] = (el) => { const on = el.classList.toggle("red"); const b = el.querySelector("b"); b.textContent = +b.textContent + (on ? 1 : -1); if (on) DB.burst(el); };
-  A["mark-read"] = () => { DB.S.readNotifs = DB.D.notifications.length; DB.D.notifications.forEach((n) => (n.read = true)); DB.save(); DB.toast("All caught up"); DB.render({ keepScroll: true, silent: true }); };
-  A["invite"] = () => A.share({ dataset: { url: "#/room", title: "Friday Afro Set" } });
+  A["edit-profile"] = () => DB.modal(DB.ui.profileForm());
 
-  /* engagement */
-  A["join-challenge"] = (el) => { const on = DB.toggle("challengesJoined", el.dataset.id); DB.toast(on ? "Challenge joined — good luck!" : "You left the challenge"); if (on) DB.pop(el); DB.render({ keepScroll: true, silent: true }); };
-  A["claim"] = (el) => { const c = DB.D.challenges.find((x) => x.id === el.dataset.id); c.claimed = true; DB.confetti(); DB.modal(`<div class="empty unlock"><div class="badge-big">${ic("award", 46)}</div><h2>Badge unlocked!</h2><p class="mist">${esc(c.reward)} is now on your profile.</p><a class="btn" href="#/badges" data-act="close-modal">See your badges</a></div>`); };
-  A["badge"] = (el) => { const b = DB.D.badges.find((x) => x.id === el.dataset.id); DB.modal(`<div class="empty ${b.earned ? "unlock" : ""}"><div class="badge-big ${b.earned ? "" : "locked"}">${ic(b.icon === "users" ? "users" : b.icon, 46)}</div><h2>${esc(b.name)}</h2><p class="mist">${esc(b.desc)}</p>${b.earned ? `<p class="sm">Earned ${b.date}</p><button class="btn" data-act="share" data-url="#/badges" data-title="${esc(b.name)}">${ic("share", 16)}Show it off</button>` : `<div class="meter"><i style="width:${(b.progress / b.goal) * 100}%"></i></div><p class="sm mist">${b.progress} / ${b.goal}</p><a class="btn o" href="#/challenges" data-act="close-modal">Find a challenge</a>`}</div>`); if (b.earned) DB.confetti(); };
-
-  /* creator */
-  A.upload = () => DB.modal(`<h2>Upload a release</h2><form data-form="upload"><label class="lbl">Title<div class="in"><input name="t" required placeholder="Song or album title"></div></label><label class="drop">${ic("upload", 30)}<b>Drop audio files here</b><span class="mist sm">WAV, FLAC or MP3 · up to 2 GB</span><input type="file" accept="audio/*" multiple></label><div class="meter hide" data-up><i></i></div><div class="row gap" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("upload", 16)}Upload</button></div></form>`);
   A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline — your downloads still play"); } }, 900); };
   A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
   A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi ${firstName()} 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
@@ -345,20 +332,24 @@
     const first = DB.S.myPlaylists.length === 0;
     const arts = ["rings", "sun", "arch", "dots", "bokeh", "glow"], cols = [["#7a1620", "#ff5a63"], ["#1a1f4d", "#8da2ff"], ["#0f4a3a", "#3dff9a"], ["#5a2a9a", "#ff7ad0"]];
     const c = cols[DB.S.myPlaylists.length % cols.length];
-    const p = { id: "my-" + Date.now(), title: f.name.value.trim(), desc: f.desc.value.trim(), art: arts[DB.S.myPlaylists.length % arts.length], c1: c[0], c2: c[1], tracks: f.seed.value ? [f.seed.value] : [], owner: "jordan", saves: 0, public: true };
+    const p = { id: "my-" + Date.now(), title: f.name.value.trim(), desc: f.desc.value.trim(), art: arts[DB.S.myPlaylists.length % arts.length], c1: c[0], c2: c[1], tracks: f.seed.value ? [f.seed.value] : [], owner: "me" };
     DB.S.myPlaylists.unshift(p); DB.save(); DB.closeModal();
     if (first) { DB.confetti(); DB.toast("Your first playlist! 🎉"); } else DB.toast(`Created <b>${esc(p.title)}</b>`);
     DB.go("#/playlist/" + p.id);
   };
   F.tickets = (f) => { const n = f.querySelector("input:checked").value, ev = DB.ev[f.dataset.id]; DB.modal(`<div class="empty">${ic("tix", 40)}<h2>You're going!</h2><p class="mist">${n} × ${esc(ev.title)} · ${DB.date(ev.date)}<br>Tickets are in your email and in Events.</p><a class="btn" href="#/events" data-act="close-modal">See my events</a></div>`); if (!DB.has("reminders", ev.id)) DB.toggle("reminders", ev.id); DB.confetti(); };
-  F.upload = (f) => { const m = f.querySelector("[data-up]"); m.classList.remove("hide"); const i = m.querySelector("i"); let p = 0; const t = setInterval(() => { p += 8 + Math.random() * 14; i.style.width = Math.min(100, p) + "%"; if (p >= 100) { clearInterval(t); DB.closeModal(); DB.toast(`Uploaded <b>${esc(f.t.value)}</b> — it'll go live after review`); } }, 160); };
   F.contact = () => { DB.closeModal(); DB.toast("Thanks — we'll reply by email within 24 hours"); };
   F["support-chat"] = (f) => { const log = DB.$(".chatlog"), m = f.m.value.trim(); if (!m) return; log.insertAdjacentHTML("beforeend", `<div class="bub me">${esc(m)}</div>`); f.m.value = ""; setTimeout(() => { log.insertAdjacentHTML("beforeend", `<div class="bub them">Thanks! A human teammate will pick this up shortly. Meanwhile the <a class="red" href="#/help" data-act="close-modal">Help Centre</a> may have the answer.</div>`); log.scrollTop = 1e6; }, 700); };
-  F.message = (f) => { const t = f.m.value.trim(); if (!t) return; const id = f.dataset.id; (DB.S.sent[id] = DB.S.sent[id] || []).push([t, new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })]); DB.save(); DB.render({ keepScroll: true, silent: true }); const log = DB.$(".msgs"); if (log) log.scrollTop = 1e6; setTimeout(() => { const l = DB.$(".msgs"); if (!l || DB.cur.params.id !== id) return; l.insertAdjacentHTML("beforeend", `<div class="bub them typing-dots"><i></i><i></i><i></i></div>`); l.scrollTop = 1e6; setTimeout(() => { const d = DB.$(".typing-dots"); if (d) d.outerHTML = `<div class="bub them">${["haha yes!", "Sending you something now 🎧", "Room later?", "🔥🔥"][(Math.random() * 4) | 0]}</div>`; l.scrollTop = 1e6; }, 1100); }, 500); };
-  F.room = (f) => { const t = f.m.value.trim(); if (!t) return; const log = DB.$(".room-chat .log"); log.insertAdjacentHTML("beforeend", `<div class="bub me">${esc(t)}</div>`); f.m.value = ""; log.scrollTop = 1e6; };
-  F.comment = (f) => { const t = f.c.value.trim(); if (!t) return; DB.D.comments.push(["jordan", t, "now", 0]); DB.save(); DB.render({ keepScroll: true, silent: true }); DB.toast("Comment posted"); };
-  F.profile = (f) => { DB.D.user.name = f.name.value.trim() || DB.D.user.name; DB.D.user.bio = f.bio.value.trim(); DB.D.user.city = f.city.value.trim(); DB.closeModal(); DB.toast("Profile updated"); DB.render({ keepScroll: true, silent: true }); };
-  F.account = (f) => { DB.D.user.email = f.email.value.trim(); DB.toast("Account details saved"); };
+  F.profile = async (f) => {
+    const val = (n) => f[n].value.trim(), p = { displayName: val("name"), city: val("city"), bio: val("bio") }, btn = f.querySelector("button:not([type])");
+    if (!DB.S.user) return DB.toast("Create an account to have a profile");
+    if (val("handle")) p.handle = val("handle").replace(/^@/, "").toLowerCase();
+    btn.disabled = true;
+    try {
+      const { profile } = await DB.call("PATCH", "me/profile", p);
+      DB.setProfile(profile); DB.closeModal(); DB.toast("Profile updated"); DB.render({ keepScroll: true, silent: true });
+    } catch (e) { btn.disabled = false; DB.toast(e.message === "handle is not valid." ? "A handle needs 3 to 20 letters, numbers or _" : esc(e.message)); }
+  };
   F["people-search"] = (f) => DB.go("#/people?q=" + encodeURIComponent(f.q.value.trim()));
   F.newsletter = (f) => { f.innerHTML = `<p class="b">${ic("ok", 16)} You're on the list.</p>`; };
 
@@ -434,7 +425,6 @@
     DB.load();
     if (!DB.S.user && !DB.S.demo) DB.S.session = false; // left over from before accounts were real
     DB.applyUser();
-    if (!DB.S.followUsers.length) DB.S.followUsers = data.people.filter((p) => p.i_follow).map((p) => p.id);
     DB.applyMotion(); DB.applyTheme();
     DB.player.init();
     const al = DB.albumOf(DB.player.cur);

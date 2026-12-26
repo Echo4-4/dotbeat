@@ -2,7 +2,7 @@
 (function () {
   const DB = window.DB, ic = DB.ic;
   const collage = (title, sub) => {
-    const arts = [...DB.D.albums, ...DB.D.playlists].slice(0, 15);
+    const all = [...DB.D.albums, ...DB.D.playlists], arts = Array.from({ length: 24 }, (_, i) => all[i % all.length]); // enough tiles for any screen shape
     return `<div class="coll" aria-hidden="true"><div class="g2">${arts.map((a) => DB.A(a.art, a.c1, a.c2)).join("")}</div>
       <div class="cp"><span class="tag">${ic("spark", 14)} Music for every moment</span><h1>${title}</h1><p style="color:#cfcfd6;max-width:420px">${sub}</p></div></div>`;
   };
@@ -12,7 +12,7 @@
 
   DB.page("login", {
     title: "Log in", bare: true,
-    render: () => `<div class="auth">${collage("Every beat,<br>every mood.", "Stream 80 million songs, follow the artists you love, and listen together with friends.")}
+    render: () => `<div class="auth">${collage("Every beat,<br>every mood.", "Discover music, build your own library and chat with your friends.")}
       <form class="fm" data-form="login" novalidate>${logo}
         <h1>Welcome back</h1><p class="mist">Log in to keep listening where you left off.</p>
         ${sso}
@@ -27,7 +27,7 @@
 
   DB.page("signup", {
     title: "Sign up", bare: true,
-    render: () => `<div class="auth">${collage("Your sound<br>starts here.", "Create a free account and enjoy offline listening, listening rooms and more.")}
+    render: () => `<div class="auth">${collage("Your sound<br>starts here.", "Create a free account to save your music and chat with your friends.")}
       <form class="fm" data-form="signup">${logo}
         <h1>Create your account</h1><p class="mist">It takes less than a minute.</p>
         ${sso}

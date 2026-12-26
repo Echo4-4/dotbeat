@@ -1,20 +1,20 @@
 /* DotBeat demo data, loaded directly by index.html with a <script> tag so the
    app runs by just opening the page: no server needed. */
 window.DOTBEAT_DATA = /*DATA-START*/{
-  "user": { "id": "jordan", "name": "Jordan Hale", "handle": "jordanhale", "email": "jordan.hale@email.com", "city": "Lagos", "bio": "Synth-soul & Afro-fusion head. Playlists for late drives.", "color": "#2ad49a", "c1": "#0b3b30", "followers": 248, "following": 131, "hours": 1940, "streak": 38, "minutes": 48920 },
+  "user": { "name": "Guest", "handle": "", "email": "", "city": "", "bio": "" },
 
   "artists": [
-    { "id": "nova-reyes", "name": "Nova Reyes", "art": "hp", "c1": "#0a2a33", "c2": "#2aa8b8", "listeners": 8412330, "rank": 42, "verified": true, "city": "Los Angeles", "genres": ["Synth-soul", "Alt R&B"], "bio": "Nova Reyes makes neon-lit synth soul for late nights and long drives. Her third album, Afterglow District, was written entirely between 2 and 5 a.m." },
-    { "id": "kairo", "name": "Kairo", "art": "person", "c1": "#3a3a2a", "c2": "#d8c070", "listeners": 3120440, "rank": 118, "verified": true, "city": "Accra", "genres": ["Afro-fusion", "Gospel"], "bio": "Producer, singer and choir kid turned club favourite. Kairo blends highlife guitars with gospel harmonies." },
-    { "id": "luma-vale", "name": "Luma Vale", "art": "personb", "c1": "#3a1020", "c2": "#e05a80", "listeners": 2410980, "rank": 166, "verified": true, "city": "Lisbon", "genres": ["Dream pop", "Indie"], "bio": "Hazy guitars, salt air and diary-entry lyrics. Luma Vale records everything in a converted boathouse." },
-    { "id": "tobi-ade", "name": "Tobi Ade", "art": "person", "c1": "#2a1040", "c2": "#c060f0", "listeners": 5230110, "rank": 77, "verified": true, "city": "Lagos", "genres": ["Afrobeats", "Amapiano"], "bio": "Lagos-born, Lagos-proud. Tobi Ade's log-drum heavy anthems soundtrack Island nights from Lekki to London." },
-    { "id": "echo-harbor", "name": "Echo Harbor", "art": "hp", "c1": "#2a1a4a", "c2": "#ff7ad0", "listeners": 1640220, "rank": 240, "verified": false, "city": "Seattle", "genres": ["Indie", "Synth-pop"], "bio": "A four-piece who met at a lighthouse open-mic night. Big choruses, bigger synths." },
-    { "id": "atlas-bloom", "name": "Atlas Bloom", "art": "personb", "c1": "#4a2a0a", "c2": "#ffc16a", "listeners": 980440, "rank": 402, "verified": false, "city": "Melbourne", "genres": ["Indie", "Folk-pop"], "bio": "Road-trip folk-pop with stomp-clap choruses." },
-    { "id": "hollow-pines", "name": "Hollow Pines", "art": "person", "c1": "#0f3a2a", "c2": "#3dff9a", "listeners": 720310, "rank": 515, "verified": false, "city": "Oslo", "genres": ["Lo-fi", "Ambient"], "bio": "Slow-burning lo-fi recorded in a cabin, one take at a time." },
-    { "id": "ivy-ray", "name": "Ivy Ray", "art": "personb", "c1": "#4a1a4a", "c2": "#e060d0", "listeners": 2890770, "rank": 131, "verified": true, "city": "London", "genres": ["Alt R&B", "Neo-soul"], "bio": "Velvet vocals over glassy production. Ivy Ray writes about growing things — plants, love, nerve." },
-    { "id": "ozzie-mars", "name": "Ozzie Mars", "art": "person", "c1": "#4a0a10", "c2": "#ff6a4a", "listeners": 1990120, "rank": 205, "verified": true, "city": "Atlanta", "genres": ["Hip-Hop"], "bio": "Summer-heavy rap with gold-plated hooks." },
-    { "id": "neon-coast", "name": "Neon Coast", "art": "hp", "c1": "#101a4a", "c2": "#8da2ff", "listeners": 1210880, "rank": 330, "verified": false, "city": "Tokyo", "genres": ["Synthwave", "Electronic"], "bio": "Retro-future synthwave duo. Every song is a chase scene." },
-    { "id": "mira-sol", "name": "Mira Sol", "art": "personb", "c1": "#3a2a0a", "c2": "#ffd35a", "listeners": 640900, "rank": 602, "verified": false, "city": "Mexico City", "genres": ["Jazz", "Lo-fi"], "bio": "Coffee-shop jazz with a bedroom-pop heart." }
+    { "id": "nova-reyes", "name": "Nova Reyes", "art": "hp", "c1": "#0a2a33", "c2": "#2aa8b8", "verified": true, "city": "Los Angeles", "genres": ["Synth-soul", "Alt R&B"], "bio": "Nova Reyes makes neon-lit synth soul for late nights and long drives. Her third album, Afterglow District, was written entirely between 2 and 5 a.m." },
+    { "id": "kairo", "name": "Kairo", "art": "person", "c1": "#3a3a2a", "c2": "#d8c070", "verified": true, "city": "Accra", "genres": ["Afro-fusion", "Gospel"], "bio": "Producer, singer and choir kid turned club favourite. Kairo blends highlife guitars with gospel harmonies." },
+    { "id": "luma-vale", "name": "Luma Vale", "art": "personb", "c1": "#3a1020", "c2": "#e05a80", "verified": true, "city": "Lisbon", "genres": ["Dream pop", "Indie"], "bio": "Hazy guitars, salt air and diary-entry lyrics. Luma Vale records everything in a converted boathouse." },
+    { "id": "tobi-ade", "name": "Tobi Ade", "art": "person", "c1": "#2a1040", "c2": "#c060f0", "verified": true, "city": "Lagos", "genres": ["Afrobeats", "Amapiano"], "bio": "Lagos-born, Lagos-proud. Tobi Ade's log-drum heavy anthems soundtrack Island nights from Lekki to London." },
+    { "id": "echo-harbor", "name": "Echo Harbor", "art": "hp", "c1": "#2a1a4a", "c2": "#ff7ad0", "verified": false, "city": "Seattle", "genres": ["Indie", "Synth-pop"], "bio": "A four-piece who met at a lighthouse open-mic night. Big choruses, bigger synths." },
+    { "id": "atlas-bloom", "name": "Atlas Bloom", "art": "personb", "c1": "#4a2a0a", "c2": "#ffc16a", "verified": false, "city": "Melbourne", "genres": ["Indie", "Folk-pop"], "bio": "Road-trip folk-pop with stomp-clap choruses." },
+    { "id": "hollow-pines", "name": "Hollow Pines", "art": "person", "c1": "#0f3a2a", "c2": "#3dff9a", "verified": false, "city": "Oslo", "genres": ["Lo-fi", "Ambient"], "bio": "Slow-burning lo-fi recorded in a cabin, one take at a time." },
+    { "id": "ivy-ray", "name": "Ivy Ray", "art": "personb", "c1": "#4a1a4a", "c2": "#e060d0", "verified": true, "city": "London", "genres": ["Alt R&B", "Neo-soul"], "bio": "Velvet vocals over glassy production. Ivy Ray writes about growing things — plants, love, nerve." },
+    { "id": "ozzie-mars", "name": "Ozzie Mars", "art": "person", "c1": "#4a0a10", "c2": "#ff6a4a", "verified": true, "city": "Atlanta", "genres": ["Hip-Hop"], "bio": "Summer-heavy rap with gold-plated hooks." },
+    { "id": "neon-coast", "name": "Neon Coast", "art": "hp", "c1": "#101a4a", "c2": "#8da2ff", "verified": false, "city": "Tokyo", "genres": ["Synthwave", "Electronic"], "bio": "Retro-future synthwave duo. Every song is a chase scene." },
+    { "id": "mira-sol", "name": "Mira Sol", "art": "personb", "c1": "#3a2a0a", "c2": "#ffd35a", "verified": false, "city": "Mexico City", "genres": ["Jazz", "Lo-fi"], "bio": "Coffee-shop jazz with a bedroom-pop heart." }
   ],
 
   "albums": [
@@ -62,33 +62,12 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   ],
 
   "playlists": [
-    { "id": "late-night-drive", "title": "Late Night Drive", "owner": "jordan", "desc": "Windows down, city lights on. Synth-soul and slow-burning R&B for the after-hours.", "art": "rings", "c1": "#7a1620", "c2": "#ff8a80", "saves": 1284, "public": true, "folder": "moods", "tracks": ["neon-prayer", "velvet-static", "heartbeat-protocol", "runaway-frequency", "paper-satellites", "slow-burn", "glass-garden", "low-tide-hearts", "midnight-in-lagos", "night-runner"] },
-    { "id": "focus-flow", "title": "Focus Flow", "owner": "jordan", "desc": "Low-key beats for deep work.", "art": "dots", "c1": "#5a1a3a", "c2": "#ff8a4a", "saves": 3022, "public": true, "folder": "work", "tracks": ["slow-burn", "pine-smoke", "cold-coffee-mornings", "sunday-stroll", "blue-hour", "sea-glass"] },
-    { "id": "afro-sunsets", "title": "Afro Sunsets", "owner": "dotbeat", "desc": "Golden-hour Afrobeats and Amapiano.", "art": "sun", "c1": "#3a1a6a", "c2": "#ff5a6a", "saves": 512330, "public": true, "folder": null, "tracks": ["midnight-in-lagos", "log-drum-love", "third-mainland", "neon-prayer", "kairo-nights", "choir-boy"] },
-    { "id": "gym-mode", "title": "Gym Mode", "owner": "jordan", "desc": "No skips. No rest days.", "art": "rings", "c1": "#0a3a44", "c2": "#3fd0e0", "saves": 87, "public": false, "folder": "work", "tracks": ["gold-teeth-summer", "night-runner", "heartbeat-protocol", "log-drum-love", "chrome-hearts"] },
-    { "id": "sunday-reset", "title": "Sunday Reset", "owner": "jordan", "desc": "Slow mornings, clean rooms.", "art": "bokeh", "c1": "#4a2a0a", "c2": "#ffc16a", "saves": 41, "public": true, "folder": "moods", "tracks": ["cold-coffee-mornings", "sunday-stroll", "low-tide-hearts", "dust-and-gold", "photosynthesis"] },
-    { "id": "discover-weekly", "title": "Discover Weekly", "owner": "dotbeat", "desc": "Fresh finds picked for you every Monday.", "art": "arch", "c1": "#1a1f4d", "c2": "#8da2ff", "saves": 0, "public": false, "folder": null, "tracks": ["harbor-lights", "sea-glass", "photosynthesis", "dust-and-gold", "choir-boy", "pine-smoke"] }
-  ],
-
-  "folders": [
-    { "id": "moods", "name": "Moods", "color": "#ff5a63" },
-    { "id": "work", "name": "Work & Gym", "color": "#3fd0e0" },
-    { "id": "parties", "name": "Parties", "color": "#ffc16a" }
-  ],
-
-  "people": [
-    { "id": "amarao", "name": "Amara Okafor", "handle": "amarao", "color": "#c03040", "mutual": 12, "listening": "low-tide-hearts", "follows_me": true, "i_follow": true, "city": "Abuja", "minutes": 61204 },
-    { "id": "leobeats", "name": "Leo Brandt", "handle": "leobeats", "color": "#c03050", "mutual": 4, "listening": "neon-prayer", "follows_me": true, "i_follow": false, "city": "Berlin", "minutes": 58810 },
-    { "id": "sofi.m", "name": "Sofia Marin", "handle": "sofi.m", "color": "#a08a3a", "mutual": 31, "listening": "glass-garden", "follows_me": true, "i_follow": true, "city": "Madrid", "minutes": 52210 },
-    { "id": "kenji_w", "name": "Kenji Watanabe", "handle": "kenji_w", "color": "#b03a5a", "mutual": 8, "listening": null, "follows_me": true, "i_follow": true, "city": "Osaka", "minutes": 47702 },
-    { "id": "priyasounds", "name": "Priya Nair", "handle": "priyasounds", "color": "#c0503a", "mutual": 2, "listening": "velvet-static", "follows_me": true, "i_follow": false, "city": "Mumbai", "minutes": 45110 },
-    { "id": "d.osei", "name": "Daniel Osei", "handle": "d.osei", "color": "#2a9a6a", "mutual": 19, "listening": "midnight-in-lagos", "follows_me": true, "i_follow": true, "city": "Accra", "minutes": 44020 },
-    { "id": "chloed", "name": "Chloe Dupont", "handle": "chloed", "color": "#2a8aa0", "mutual": 6, "listening": null, "follows_me": true, "i_follow": false, "city": "Paris", "minutes": 39880 },
-    { "id": "marcuslee", "name": "Marcus Lee", "handle": "marcuslee", "color": "#a08a3a", "mutual": 11, "listening": "runaway-frequency", "follows_me": false, "i_follow": true, "city": "Toronto", "minutes": 37440 },
-    { "id": "zarah", "name": "Zara Haddad", "handle": "zarah", "color": "#8a40c0", "mutual": 3, "listening": "slow-burn", "follows_me": false, "i_follow": true, "city": "Dubai", "minutes": 30120 },
-    { "id": "elifk", "name": "Elif Kaya", "handle": "elifk", "color": "#c07a2a", "mutual": 0, "listening": null, "follows_me": false, "i_follow": false, "city": "Istanbul", "minutes": 22010 },
-    { "id": "tunde.b", "name": "Tunde Bello", "handle": "tunde.b", "color": "#3a7ac0", "mutual": 7, "listening": "log-drum-love", "follows_me": false, "i_follow": false, "city": "Ibadan", "minutes": 66120 },
-    { "id": "noahf", "name": "Noah Fischer", "handle": "noahf", "color": "#5a9a3a", "mutual": 1, "listening": null, "follows_me": false, "i_follow": false, "city": "Zurich", "minutes": 18010 }
+    { "id": "late-night-drive", "title": "Late Night Drive", "owner": "dotbeat", "desc": "Windows down, city lights on. Synth-soul and slow-burning R&B for the after-hours.", "art": "rings", "c1": "#7a1620", "c2": "#ff8a80", "tracks": ["neon-prayer", "velvet-static", "heartbeat-protocol", "runaway-frequency", "paper-satellites", "slow-burn", "glass-garden", "low-tide-hearts", "midnight-in-lagos", "night-runner"] },
+    { "id": "focus-flow", "title": "Focus Flow", "owner": "dotbeat", "desc": "Low-key beats for deep work.", "art": "dots", "c1": "#5a1a3a", "c2": "#ff8a4a", "tracks": ["slow-burn", "pine-smoke", "cold-coffee-mornings", "sunday-stroll", "blue-hour", "sea-glass"] },
+    { "id": "afro-sunsets", "title": "Afro Sunsets", "owner": "dotbeat", "desc": "Golden-hour Afrobeats and Amapiano.", "art": "sun", "c1": "#3a1a6a", "c2": "#ff5a6a", "tracks": ["midnight-in-lagos", "log-drum-love", "third-mainland", "neon-prayer", "kairo-nights", "choir-boy"] },
+    { "id": "gym-mode", "title": "Gym Mode", "owner": "dotbeat", "desc": "No skips. No rest days.", "art": "rings", "c1": "#0a3a44", "c2": "#3fd0e0", "tracks": ["gold-teeth-summer", "night-runner", "heartbeat-protocol", "log-drum-love", "chrome-hearts"] },
+    { "id": "sunday-reset", "title": "Sunday Reset", "owner": "dotbeat", "desc": "Slow mornings, clean rooms.", "art": "bokeh", "c1": "#4a2a0a", "c2": "#ffc16a", "tracks": ["cold-coffee-mornings", "sunday-stroll", "low-tide-hearts", "dust-and-gold", "photosynthesis"] },
+    { "id": "discover-weekly", "title": "Discover Weekly", "owner": "dotbeat", "desc": "Fresh finds picked for you every Monday.", "art": "arch", "c1": "#1a1f4d", "c2": "#8da2ff", "tracks": ["harbor-lights", "sea-glass", "photosynthesis", "dust-and-gold", "choir-boy", "pine-smoke"] }
   ],
 
   "genres": [
@@ -107,11 +86,11 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   ],
 
   "stations": [
-    { "id": "nova-radio", "name": "Nova Reyes Radio", "seed": "nova-reyes", "desc": "Synth-soul based on Nova Reyes", "art": "sun", "c1": "#7a1620", "c2": "#ff5a63", "listeners": 12044 },
-    { "id": "lagos-nights", "name": "Lagos Nights", "seed": "tobi-ade", "desc": "Afrobeats & Amapiano, non-stop", "art": "glow", "c1": "#2a1a5a", "c2": "#ff5a9a", "listeners": 30981 },
-    { "id": "lofi-cabin", "name": "Lo-fi Cabin", "seed": "hollow-pines", "desc": "Beats to study and relax to", "art": "dots", "c1": "#0f4a3a", "c2": "#3dff9a", "listeners": 8120 },
-    { "id": "synthwave-drive", "name": "Synthwave Drive", "seed": "neon-coast", "desc": "Retro-future highway music", "art": "arch", "c1": "#1a1f4d", "c2": "#8da2ff", "listeners": 6331 },
-    { "id": "indie-mix", "name": "Indie Mix", "seed": "echo-harbor", "desc": "Guitars, synths, big choruses", "art": "bokeh", "c1": "#5a2a9a", "c2": "#ff7ad0", "listeners": 4410 }
+    { "id": "nova-radio", "name": "Nova Reyes Radio", "seed": "nova-reyes", "desc": "Synth-soul based on Nova Reyes", "art": "sun", "c1": "#7a1620", "c2": "#ff5a63" },
+    { "id": "lagos-nights", "name": "Lagos Nights", "seed": "tobi-ade", "desc": "Afrobeats & Amapiano, non-stop", "art": "glow", "c1": "#2a1a5a", "c2": "#ff5a9a" },
+    { "id": "lofi-cabin", "name": "Lo-fi Cabin", "seed": "hollow-pines", "desc": "Beats to study and relax to", "art": "dots", "c1": "#0f4a3a", "c2": "#3dff9a" },
+    { "id": "synthwave-drive", "name": "Synthwave Drive", "seed": "neon-coast", "desc": "Retro-future highway music", "art": "arch", "c1": "#1a1f4d", "c2": "#8da2ff" },
+    { "id": "indie-mix", "name": "Indie Mix", "seed": "echo-harbor", "desc": "Guitars, synths, big choruses", "art": "bokeh", "c1": "#5a2a9a", "c2": "#ff7ad0" }
   ],
 
   "events": [
@@ -131,63 +110,12 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     { "id": "kairo-cassette", "artist": "kairo", "name": "Night Shift Gospel Cassette", "price": 14, "kind": "vinyl", "art": "rings", "c1": "#7a1620", "c2": "#ff8a80" }
   ],
 
-  "notifications": [
-    { "type": "release", "text": "Nova Reyes released Afterglow District", "time": "2h", "link": "#/album/afterglow-district", "read": false },
-    { "type": "follow", "text": "Priya Nair started following you", "time": "5h", "link": "#/user/priyasounds", "read": false },
-    { "type": "like", "text": "Sofia Marin liked your playlist Late Night Drive", "time": "8h", "link": "#/playlist/late-night-drive", "read": false },
-    { "type": "event", "text": "Tobi Ade is playing Lagos on Jan 24 — tickets on sale", "time": "1d", "link": "#/events", "read": true },
-    { "type": "badge", "text": "You unlocked the Night Owl badge", "time": "2d", "link": "#/badges", "read": true },
-    { "type": "comment", "text": "Daniel Osei commented on Midnight in Lagos: \"this is the one 🔥\"", "time": "3d", "link": "#/comments/midnight-in-lagos", "read": true },
-    { "type": "release", "text": "Mira Sol dropped a new EP: Soft Hours", "time": "5d", "link": "#/album/soft-hours", "read": true }
-  ],
-
-  "conversations": [
-    { "id": "amarao", "with": "amarao", "messages": [["them", "Have you heard the new Nova Reyes album?", "9:12"], ["me", "On repeat since midnight 😭", "9:14"], ["them", "Chrome Hearts Club is the best song on it", "9:15"], ["me", "Velvet Static though!! Sending you my playlist", "9:16"]] },
-    { "id": "d.osei", "with": "d.osei", "messages": [["them", "Listening room tonight? Afro set 🌅", "Yesterday"], ["me", "I'm in. 9pm?", "Yesterday"]] },
-    { "id": "sofi.m", "with": "sofi.m", "messages": [["them", "Loved Late Night Drive", "Mon"]] },
-    { "id": "kenji_w", "with": "kenji_w", "messages": [["me", "Sent you Heartbeat Protocol", "Sun"], ["them", "Synthwave king", "Sun"]] }
-  ],
-
-  "activity": [
-    ["amarao", "is listening to", "low-tide-hearts", "now"],
-    ["d.osei", "added Midnight in Lagos to", "afro-sunsets", "4m"],
-    ["sofi.m", "liked", "glass-garden", "12m"],
-    ["leobeats", "started following", "kairo", "25m"],
-    ["marcuslee", "is listening to", "runaway-frequency", "31m"],
-    ["priyasounds", "shared", "velvet-static", "1h"],
-    ["kenji_w", "created playlist", "Tokyo Drift", "2h"]
-  ],
-
-  "comments": [
-    ["d.osei", "this is the one 🔥 Lagos at 2am energy", "3d", 48],
-    ["amarao", "The bridge at 2:10 gets me every time", "2d", 31],
-    ["leobeats", "Played this at my set in Berlin, crowd went wild", "1d", 22],
-    ["sofi.m", "Production is so clean", "20h", 9]
-  ],
-
-  "badges": [
-    { "id": "night-owl", "name": "Night Owl", "desc": "Listen for 10 hours after midnight", "icon": "moon", "earned": true, "date": "Dec 18" },
-    { "id": "streak-30", "name": "30-Day Streak", "desc": "Listen every day for 30 days", "icon": "flame", "earned": true, "date": "Dec 12" },
-    { "id": "curator", "name": "Curator", "desc": "Get 1,000 saves on a playlist", "icon": "star", "earned": true, "date": "Nov 30" },
-    { "id": "explorer", "name": "Explorer", "desc": "Discover 250 new artists", "icon": "compass", "earned": true, "date": "Nov 2" },
-    { "id": "social", "name": "Social Butterfly", "desc": "Host 5 listening rooms", "icon": "users", "earned": false, "progress": 3, "goal": 5 },
-    { "id": "globetrotter", "name": "Globetrotter", "desc": "Listen to music from 20 countries", "icon": "globe", "earned": false, "progress": 14, "goal": 20 },
-    { "id": "superfan", "name": "Superfan", "desc": "Be in an artist's top 1% of listeners", "icon": "heart", "earned": true, "date": "Oct 21" },
-    { "id": "centurion", "name": "Centurion", "desc": "Play 100 different albums", "icon": "disc", "earned": false, "progress": 72, "goal": 100 }
-  ],
-
-  "challenges": [
-    { "id": "afro-week", "name": "Afrobeats Week", "desc": "Listen to 5 hours of Afrobeats this week", "progress": 3.6, "goal": 5, "unit": "hours", "reward": "Afro Fan badge", "ends": "3 days left", "color": "#e8541c" },
-    { "id": "new-artists", "name": "Fresh Ears", "desc": "Discover 10 new artists", "progress": 7, "goal": 10, "unit": "artists", "reward": "Explorer II badge", "ends": "6 days left", "color": "#3fd0e0" },
-    { "id": "streak-50", "name": "Keep the beat", "desc": "Reach a 50-day listening streak", "progress": 38, "goal": 50, "unit": "days", "reward": "Metronome badge", "ends": "12 days left", "color": "#ff3b47" },
-    { "id": "album-start", "name": "Front to back", "desc": "Listen to 3 albums start to finish", "progress": 3, "goal": 3, "unit": "albums", "reward": "Completionist badge", "ends": "Completed", "color": "#3dff9a" }
-  ],
-
   "faqs": [
     ["How do I download songs for offline listening?", "Tap the download icon on any playlist or album. Your downloads appear in Library → Downloads."],
-    ["Can I listen with friends at the same time?", "Yes. Start a Listening Room from the Social tab, share the invite link, and everyone hears the same song at the same moment, with live chat."],
+    ["How long do chat messages last?", "24 hours. After that a message disappears for both people and is deleted."],
+    ["How do I find a friend?", "Go to Social and search for their name or @handle. They need a DotBeat account."],
     ["How do I reduce animations?", "Go to Settings → Motion & accessibility. Choose the Reduced motion preset or fine-tune each type of animation."],
-    ["Why does my Rewind look different from my friend's?", "Rewind is built from your own listening history over the year, so every Rewind is unique."]
+    ["Why does my Rewind look different from my friend's?", "Rewind is built from your own listening history on this device, so every Rewind is unique."]
   ],
 
   "lyrics": {

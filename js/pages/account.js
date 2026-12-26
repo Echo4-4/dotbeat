@@ -7,20 +7,17 @@
     title: "Profile", nav: "", tab: "profile",
     render: () => {
       const me = DB.me();
-      const mine = [...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => p.owner === "jordan")];
-      const earned = DB.D.badges.filter((b) => b.earned);
+      const mine = DB.S.myPlaylists, arts = DB.S.followArtists.map((id) => DB.ar[id]).filter(Boolean), kpi = (h, l, n, s) => `<a class="kpi" href="#/${h}"><span class="mist sm">${l}</span><b>${n}</b><span class="mist sm">${s}</span></a>`;
       return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
-          <div class="row gap wrap" style="margin-top:12px"><button class="btn sm" onclick="DB.modal(DB.ui.profileForm())">${ic("pen", 15)}Edit profile</button><button class="ico" data-act="share" data-url="#/profile" data-title="my profile" aria-label="Share profile">${ic("share", 16)}</button><a class="ico" href="#/settings" aria-label="Settings">${ic("gear", 16)}</a></div></div>
-          <a href="#/social">${U.stat("Followers", me.followers, true)}</a><a href="#/social/following">${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}</a>${U.stat("Day streak", me.streak + " 🔥")}</div>
-        <div class="stats" data-reveal><a class="kpi" href="#/rewind"><span class="mist sm">Minutes this year</span><b data-count="${DB.num(me.minutes)}">0</b><span class="up">Top 2% of listeners · See Rewind</span></a><a class="kpi" href="#/liked"><span class="mist sm">Liked songs</span><b>${DB.S.liked.length}</b><span class="mist sm">Open Liked Songs</span></a><a class="kpi" href="#/badges"><span class="mist sm">Badges</span><b>${earned.length} / ${DB.D.badges.length}</b><span class="mist sm">View all</span></a><a class="kpi" href="#/leaderboard"><span class="mist sm">Leaderboard</span><b>#14</b><span class="up">▲ 3 this week</span></a></div>
-        ${U.shead("Your playlists", "#/library?f=playlists")}${U.cards(mine.map((p) => U.tile("playlist", p)))}
-        ${U.shead("Top artists this month", "#/artists")}${U.cards(DB.S.followArtists.map((id) => DB.ar[id]).map((a) => U.tile("artist", a)))}
-        ${U.shead("Badges", "#/badges")}<div class="badges" data-reveal>${earned.map((b) => `<button class="bdg" data-act="badge" data-id="${b.id}"><span class="medal">${ic(b.icon, 34)}</span><b>${esc(b.name)}</b><span class="mist sm">${b.date}</span></button>`).join("")}</div>
-        <div style="margin-top:22px"><a class="box row gap" href="#/dashboard"><span class="rb">${ic("chart", 18)}</span><div class="f"><b>Artist dashboard</b><div class="mist sm">Preview the creator tools</div></div>${ic("chevr", 16)}</a></div>`);
+          <div class="row gap wrap" style="margin-top:12px"><button class="btn sm" data-act="edit-profile">${ic("pen", 15)}Edit profile</button><button class="ico" data-act="share" data-url="${DB.S.user ? "#/user/" + DB.S.user.id : "#/home"}" data-title="my profile" aria-label="Share profile">${ic("share", 16)}</button><a class="ico" href="#/settings" aria-label="Settings">${ic("gear", 16)}</a></div></div>
+          </div>
+        <div class="stats" data-reveal>${kpi("liked", "Liked songs", DB.S.liked.length, "Open Liked Songs")}${kpi("artists", "Artists you follow", arts.length, "See artists")}${kpi("library?f=playlists", "Your playlists", mine.length, "Open library")}${kpi("rewind", "Songs played", Object.values(DB.S.plays).reduce((a, b) => a + b, 0), "See Rewind")}</div>
+        ${U.shead("Your playlists", "#/library?f=playlists")}${mine.length ? U.cards(mine.map((p) => U.tile("playlist", p))) : `<p class="mist">You haven't made a playlist yet. <button class="see" data-act="new-playlist">Create one</button></p>`}
+        ${arts.length ? U.shead("Artists you follow", "#/artists") + U.cards(arts.map((a) => U.tile("artist", a))) : ""}`);
     },
     after: (v) => { const s = DB.$(".sb>svg.art", v); if (s) s.style.cssText = "width:120px;height:120px;border-radius:50%;border:3px solid var(--red)"; }
   });
-  U.profileForm = () => { const me = DB.me(); return `<h2>Edit profile</h2><form data-form="profile"><label class="lbl">Display name<div class="in"><input name="name" required maxlength="40" value="${esc(me.name)}"></div></label><label class="lbl">City<div class="in"><input name="city" maxlength="40" value="${esc(me.city)}"></div></label><label class="lbl">Bio<textarea class="ta" name="bio" maxlength="160">${esc(me.bio || "")}</textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">Save</button></div></form>`; };
+  U.profileForm = () => { const me = DB.me(); return `<h2>Edit profile</h2><form data-form="profile"><label class="lbl">Display name<div class="in"><input name="name" required maxlength="40" value="${esc(me.name)}"></div></label><label class="lbl">Handle<div class="in"><input name="handle" minlength="3" maxlength="21" pattern="@?[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" value="${esc(me.handle)}" placeholder="Letters, numbers and _" autocapitalize="none"></div></label><label class="lbl">City<div class="in"><input name="city" maxlength="40" value="${esc(me.city)}"></div></label><label class="lbl">Bio<textarea class="ta" name="bio" maxlength="160">${esc(me.bio || "")}</textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">Save</button></div></form>`; };
 
   /* ---------- Settings ---------- */
   const SECTIONS = [["account", "Account", "user"], ["privacy", "Privacy", "shield"], ["playback", "Playback", "headph"], ["notifications", "Notifications", "bell"], ["appearance", "Appearance", "palette"], ["motion", "Motion & accessibility", "motion"], ["data", "Data & storage", "folder"]];
@@ -33,11 +30,10 @@
 
   const body = {
     account: () => { const me = DB.me(); return `<div class="box"><h2>Account</h2>
-      <form data-form="account">${row("Email", esc(me.email), `<div class="in" style="margin:0;width:260px;height:42px"><input name="email" type="email" value="${esc(me.email)}" aria-label="Email"></div>`)}
-      ${row("Username", me.handle ? "@" + esc(me.handle) : "Not set", `<button type="button" class="btn o sm" onclick="DB.modal(DB.ui.profileForm())">Edit profile</button>`)}
-      ${row("Password", "Last changed 3 months ago", `<a class="btn o sm" href="#/forgot">Change password</a>`)}
-      ${row("Language", "Used across the app", `<div class="in" style="margin:0;width:180px;height:42px"><select aria-label="Language" onchange="DB.S.settings.language=this.value;DB.save();DB.toast('Language saved')">${["English", "Français", "Yorùbá", "Español", "Português"].map((l) => `<option ${S().language === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sm">Save changes</button></div></form></div>
+      ${row("Email", me.email ? esc(me.email) : "No account", "")}
+      ${row("Username", me.handle ? "@" + esc(me.handle) : "Not set", `<button type="button" class="btn o sm" data-act="edit-profile">Edit profile</button>`)}
+      ${row("Password", "We'll email you a link to change it", `<a class="btn o sm" href="#/forgot">Change password</a>`)}
+      ${row("Language", "Used across the app", `<div class="in" style="margin:0;width:180px;height:42px"><select aria-label="Language" onchange="DB.S.settings.language=this.value;DB.save();DB.toast('Language saved')">${["English", "Français", "Yorùbá", "Español", "Português"].map((l) => `<option ${S().language === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}</div>
       <div class="box" style="margin-top:16px"><h2>Session</h2>${row("Log out", "Log out of DotBeat on this device", `<button class="btn o sm" data-act="logout">${ic("out", 15)}Log out</button>`)}${row("Close account", "Permanently delete your account and data", `<a class="btn o sm" href="#/help">Contact support</a>`)}</div>`; },
     privacy: () => `<div class="box"><h2>Privacy</h2>
       ${row("Private session", "Hide what you're playing from followers for this session", tog("privateSession", "Private session"))}
@@ -83,9 +79,9 @@
     },
     data: () => `<div class="box"><h2>Data & storage</h2>
       ${row("Downloads", `${DB.S.downloads.length} items saved for offline`, `<a class="btn o sm" href="#/downloads">Manage</a>`)}
-      ${row("Clear cache", "Frees up space. Your downloads aren't removed.", `<button class="btn o sm" onclick="DB.toast('Cache cleared · 182 MB freed')">Clear cache</button>`)}
+      ${row("Clear cache", "Frees up space. Your downloads aren't removed.", `<button class="btn o sm" onclick="DB.toast('Cache cleared')">Clear cache</button>`)}
       ${row("Listening history", `${DB.S.history.length} songs`, `<a class="btn o sm" href="#/history">View history</a>`)}
-      ${row("Reset demo data", "Restore likes, follows, playlists and settings to the defaults", `<button class="btn o sm" data-act="reset-data">${ic("refresh", 15)}Reset</button>`)}</div>`
+      ${row("Clear my library", "Removes the likes, follows, playlists, history and settings saved on this device", `<button class="btn o sm" data-act="reset-data">${ic("refresh", 15)}Reset</button>`)}</div>`
   };
   const settingsPage = {
     title: (p) => "Settings" + (p.section ? " · " + SECTIONS.find((s) => s[0] === p.section)[1] : ""), nav: "",

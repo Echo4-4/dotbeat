@@ -58,3 +58,16 @@ Takes `limit` and `cursor`, and returns `{ items, nextCursor }`.
 
 - `GET` and `PATCH /api/v1/me/profile`: displayName, handle, city, bio, avatarColor.
 - `GET` and `PATCH /api/v1/me/settings`: send only the settings to change.
+
+## People and chat (sign-in required)
+
+Needs `database/requests/2026-12-people-and-chat.sql`, run by the database team. Until then these return 503 `NOT_READY`.
+
+- `GET /api/v1/users?q=ada`: up to 20 people by name or handle (2 to 40 characters). Never returns emails.
+- `GET /api/v1/users/:id`: public profile.
+- `GET /api/v1/me/chats`: chats of the last 24 hours, with the last message and unread count.
+- `GET /api/v1/me/chats/:userId`: the newest 100 messages, oldest first.
+- `POST /api/v1/me/chats/:userId` with `{body}` (1 to 1000 characters).
+- `PUT /api/v1/me/chats/:userId/read`: marks what they sent you as read.
+
+The database hides messages after 24 hours and deletes them within 15 minutes after that.

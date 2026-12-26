@@ -11,8 +11,8 @@
     title: "Home", nav: "home", right: true, live: ["track"],
     render: () => {
       const al = DB.al["afterglow-district"], first = DB.me().name.split(" ")[0];
-      const recent = [...new Set(DB.S.history)].slice(0, 6);
-      const filters = [["All", "#/home"], ["Music", "#/explore"], ["Podcasts", "#/explore?tab=podcasts"], ["Live", "#/radio"], ["Rooms", "#/room"]];
+      const recent = DB.S.history.slice(0, 6);
+      const filters = [["All", "#/home"], ["Music", "#/explore"], ["Podcasts", "#/explore?tab=podcasts"], ["Live", "#/radio"]];
       return U.wrap(`
         <div class="row jb wrap gap"><div><p class="mist b">${greet()}, ${esc(first)} 👋</p><h1 data-type="What do you want to hear today?">What do you want to hear today?</h1></div>
           <div class="pills">${filters.map((f, i) => `<a class="pill ${i ? "" : "on"}" href="${f[1]}">${f[0]}</a>`).join("")}</div></div>
@@ -24,11 +24,11 @@
           ${DB.alArt(al)}
         </section>
         ${U.marquee(byPlays().slice(0, 10).map((t, i) => `<a href="#/album/${t.album}">${DB.tArt(t.id)}<b>#${i + 1}</b> ${esc(t.title)} <span class="mist">· ${esc(DB.ar[t.artist].name)}</span></a>`).join(""))}
-        ${U.shead("Your collections", "#/library")}
+        ${U.shead("Playlists for you", "#/library")}
         ${U.cards(DB.S.savedPlaylists.map((id) => DB.pl[id]).filter(Boolean).concat(DB.D.playlists).filter((p, i, a) => a.indexOf(p) === i).slice(0, 5).map((p) => U.tile("playlist", p, { cap: true })))}
         <div class="two">
-          <div>${U.shead("Recently played", "#/history", "History", true)}<div data-reveal>${recent.map((id) => U.trk(id, { list: "history:x" })).join("")}</div></div>
-          <div>${U.shead("Top artists for you", "#/artists")}<div class="grid g3" data-reveal>${DB.D.artists.slice(0, 6).map((a) => U.tile("artist", a, { sub: DB.short(a.listeners) + " listeners" })).join("")}</div></div>
+          <div>${U.shead("Recently played", "#/history", "History", true)}<div data-reveal>${recent.map((id) => U.trk(id, { list: "history:x" })).join("") || `<p class="mist">Songs you play will show up here.</p>`}</div></div>
+          <div>${U.shead("Artists to explore", "#/artists")}<div class="grid g3" data-reveal>${DB.D.artists.slice(0, 6).map((a) => U.tile("artist", a)).join("")}</div></div>
         </div>
         ${U.shead("Made for you", "#/foryou")}
         ${U.cards([U.tile("playlist", DB.pl["discover-weekly"]), ...DB.D.stations.slice(0, 4).map((s) => U.tile("station", s))])}
@@ -67,9 +67,7 @@
     render: (p, q) => {
       const term = (q.q || "").trim(), t = term.toLowerCase(), type = q.type || "all";
       if (!term) {
-        const recent = ["Nova Reyes", "afrobeats", "Kairo", "late night"];
         return U.wrap(`<h1>Search</h1><p class="mist">Find songs, artists, albums, playlists and people.</p>
-          ${U.shead("Recent searches")}<div class="pills wrap" style="flex-wrap:wrap">${recent.map((r) => `<a class="pill" href="#/search?q=${encodeURIComponent(r)}">${ic("hist", 15)}${esc(r)}</a>`).join("")}</div>
           ${U.shead("Browse all", "#/explore")}<div class="genres" data-reveal>${DB.D.genres.map(genreTile).join("")}</div>`, { msearch: true, q: term });
       }
       const m = (s) => String(s).toLowerCase().includes(t);
@@ -77,19 +75,19 @@
       const artists = DB.D.artists.filter((a) => m(a.name) || a.genres.some(m));
       const albums = DB.D.albums.filter((a) => m(a.title) || m(DB.ar[a.artist].name));
       const pls = [...DB.D.playlists, ...DB.S.myPlaylists].filter((p) => m(p.title) || m(p.desc || ""));
-      const people = DB.D.people.filter((u) => m(u.name) || m(u.handle));
       const genres = DB.D.genres.filter((g) => m(g.name));
-      const total = tracks.length + artists.length + albums.length + pls.length + people.length + genres.length;
-      const types = [["all", "All"], ["songs", `Songs (${tracks.length})`], ["artists", `Artists (${artists.length})`], ["albums", `Albums (${albums.length})`], ["playlists", `Playlists (${pls.length})`], ["people", `People (${people.length})`]];
+      const total = tracks.length + artists.length + albums.length + pls.length + genres.length;
+      const types = [["all", "All"], ["songs", `Songs (${tracks.length})`], ["artists", `Artists (${artists.length})`], ["albums", `Albums (${albums.length})`], ["playlists", `Playlists (${pls.length})`], ["people", "People"]];
       const top = artists[0] ? { kind: "artist", x: artists[0] } : albums[0] ? { kind: "album", x: albums[0] } : tracks[0] ? { kind: "track", x: tracks[0] } : null;
       const qs = (ty) => `#/search?q=${encodeURIComponent(term)}${ty === "all" ? "" : "&type=" + ty}`;
       let body = "";
-      if (!total) body = U.empty("search", `No results for “${esc(term)}”`, "Check the spelling, or try a different word.", `<div class="row gap"><a class="btn" href="#/explore">Browse genres</a><a class="btn o" href="#/people">Search people</a></div>`);
+      const peopleBox = DB.S.user && t.length > 1 ? `<div data-people="${esc(term)}"></div>` : "";
+      if (type === "people") body = peopleBox || U.empty("users", "Find people", DB.S.user ? "Type at least 2 letters." : "Log in to find other people.");
+      else if (!total) body = U.empty("search", `No results for “${esc(term)}”`, "Check the spelling, or try a different word.", `<div class="row gap"><a class="btn" href="#/explore">Browse genres</a><a class="btn o" href="#/people">Search people</a></div>`) + peopleBox;
       else if (type === "songs") body = U.tlist(tracks.map((x) => x.id), `ids:${tracks.map((x) => x.id).join(",")}`);
       else if (type === "artists") body = `<div class="cards all">${artists.map((a) => U.tile("artist", a)).join("")}</div>`;
       else if (type === "albums") body = `<div class="cards all">${albums.map((a) => U.tile("album", a)).join("")}</div>`;
       else if (type === "playlists") body = `<div class="cards all">${pls.map((a) => U.tile("playlist", a)).join("")}</div>`;
-      else if (type === "people") body = `<div class="grid g2">${people.map((u) => U.person(u)).join("") || U.empty("users", "No people found", "Try a name or @handle.")}</div>`;
       else body = `<div class="two">
           <div>${top ? `<h2 style="margin-bottom:12px">Top result</h2><a class="top1" href="${top.kind === "artist" ? "#/artist/" + top.x.id : top.kind === "album" ? "#/album/" + top.x.id : "#/album/" + top.x.album}" data-zoom><div class="bgart">${top.kind === "artist" ? DB.arArt(top.x) : top.kind === "album" ? DB.alArt(top.x) : DB.tArt(top.x.id)}</div>
             <h1>${esc(top.x.name || top.x.title)}</h1><span class="chip" style="width:fit-content;margin-top:8px">${top.kind === "artist" ? "Artist" : top.kind === "album" ? top.x.type : "Song"}</span></a>` : ""}</div>
@@ -98,9 +96,20 @@
         ${albums.length ? U.shead("Albums", qs("albums")) + U.cards(albums.slice(0, 5).map((a) => U.tile("album", a))) : ""}
         ${pls.length ? U.shead("Playlists", qs("playlists")) + U.cards(pls.slice(0, 5).map((a) => U.tile("playlist", a))) : ""}
         ${genres.length ? U.shead("Genres & moods", "#/explore") + `<div class="genres">${genres.map(genreTile).join("")}</div>` : ""}
-        ${people.length ? U.shead("People", qs("people")) + `<div class="grid g2">${people.slice(0, 4).map((u) => U.person(u)).join("")}</div>` : ""}`;
+        ${peopleBox}`;
       return U.wrap(`<p class="mist">${total} result${total === 1 ? "" : "s"} for</p><h1>“${esc(term)}”</h1>
         <div class="pills" style="margin:16px 0 6px">${types.map(([k, l]) => `<a class="pill ${type === k ? "on" : ""}" href="${qs(k)}">${l}</a>`).join("")}</div><div id="results">${body}</div>`, { q: term, msearch: true });
+    },
+    /* people come from the server, so they arrive a moment after the music */
+    after: async (v, p, q) => {
+      const box = DB.$("[data-people]", v); if (!box) return;
+      const only = q.type === "people", term = box.dataset.people;
+      let html = "";
+      try {
+        const list = await U.findPeople(term);
+        html = list.length ? (only ? "" : U.shead("People", `#/search?q=${encodeURIComponent(term)}&type=people`)) + U.peopleList(only ? list : list.slice(0, 4)) : only ? U.empty("users", "No people found", "Try a name or @handle.") : "";
+      } catch (e) { if (only) html = U.empty("info", "That didn't load", esc(e.message)); }
+      if (box.isConnected) box.innerHTML = html;
     }
   });
 
@@ -125,18 +134,14 @@
   DB.page("charts", {
     title: "Charts", nav: "charts", live: ["track"],
     render: (p, q) => {
-      const region = q.region || "global";
-      const regions = [["global", "Global"], ["nigeria", "Nigeria"], ["us", "United States"], ["uk", "United Kingdom"], ["viral", "Viral 50"]];
-      let list = byPlays();
-      if (region !== "global") { const seed = { nigeria: 3, us: 7, uk: 11, viral: 5 }[region]; list = list.slice().sort((a, b) => ((a.plays * seed) % 97) - ((b.plays * seed) % 97)); }
+      const list = byPlays();
       const ids = list.map((t) => t.id), top3 = list.slice(0, 3);
-      const move = (i) => { const v = ((list[i].plays / 7) | 0) % 7 - 3; return v > 0 ? `<span class="mv up">▲${v}</span>` : v < 0 ? `<span class="mv dn">▼${-v}</span>` : `<span class="mv mist">—</span>`; };
-      return U.wrap(`<div class="row jb wrap gap"><div><h1>Charts</h1><p class="mist">Updated daily · Week of ${DB.date("2026-12-21")}</p></div><button class="btn" data-act="play-list" data-list="charts:top">${ic("play", 16, 1)}Play Top 50</button></div>
-        <div class="pills" style="margin:16px 0">${regions.map(([k, l]) => `<a class="pill ${region === k ? "on" : ""}" href="#/charts?region=${k}">${l}</a>`).join("")}</div>
+      return U.wrap(`<div class="row jb wrap gap"><div><h1>Charts</h1></div><button class="btn" data-act="play-list" data-list="charts:top">${ic("play", 16, 1)}Play Top 50</button></div>
+        <div style="height:16px"></div>
         <div class="grid g3" data-reveal>${top3.map((t, i) => `<div class="top1" style="min-height:200px"><div class="bgart">${DB.tArt(t.id)}</div><span class="rank t3" style="text-align:left;color:#fff">#${i + 1}</span><h2 style="color:#fff">${esc(t.title)}</h2><a href="#/artist/${t.artist}" style="color:#ffffffcc">${esc(DB.ar[t.artist].name)}</a><button class="pl big" style="position:absolute;right:18px;bottom:18px;width:46px;height:46px" data-act="play" data-id="${t.id}" data-list="charts:top" aria-label="Play ${esc(t.title)}">${ic("play", 18, 1)}</button></div>`).join("")}</div>
-        ${U.shead("Top 50 · " + regions.find((r) => r[0] === region)[1])}
-        ${U.tlist(ids, "charts:top", { dateLabel: "TREND", dateFn: (id, i) => move(i) })}
-        ${U.shead("Top artists", "#/leaderboard", "Fan leaderboard")}${U.cards(DB.D.artists.slice().sort((a, b) => b.listeners - a.listeners).slice(0, 5).map((a, i) => U.tile("artist", a, { sub: `#${i + 1} · ${DB.short(a.listeners)} monthly` })))}`, { crumbs: [["Explore", "#/explore"], ["Charts"]] });
+        ${U.shead("Top songs")}
+        ${U.tlist(ids, "charts:top")}
+        ${U.shead("Artists")}${U.cards(DB.D.artists.slice(0, 5).map((a) => U.tile("artist", a)))}`, { crumbs: [["Explore", "#/explore"], ["Charts"]] });
     }
   });
 
@@ -163,8 +168,8 @@
       const newArtists = DB.D.artists.filter((a) => !DB.has("followArtists", a.id));
       return U.wrap(`<h1>For You</h1><p class="mist">Picked from what you play, like and follow. Refreshed every Monday.</p>
         <div class="hero reactive" style="background:linear-gradient(110deg,#2a1050,#5a2a9a 50%,#ff5a9a)">${U.ambient("aurora")}<span class="tag">${ic("spark", 14)} UPDATED MONDAY</span><h2>Discover Weekly</h2><p style="color:#ffffffcc">${dw.tracks.length} new songs we think you'll love.</p><div class="row gap" style="margin-top:16px"><button class="btn w" data-act="play-list" data-list="playlist:discover-weekly">${ic("play", 16, 1)}Play</button><a class="btn o" style="border-color:#ffffff60;color:#fff" href="#/playlist/discover-weekly" data-zoom>Open</a></div>${DB.plArt(dw)}</div>
-        ${U.shead("Your daily mixes")}${U.cards(mixes)}
-        ${U.shead("Because you saved Afterglow District")}${U.cards(because.map((a) => U.tile("album", a)))}
+        ${mixes.length ? U.shead("Your daily mixes") + U.cards(mixes) : ""}
+        ${U.shead("Albums to try")}${U.cards(because.map((a) => U.tile("album", a)))}
         ${U.shead("Artists you might like", "#/artists")}${U.cards(newArtists.slice(0, 5).map((a) => `<div class="tile round"><div class="card">${DB.arArt(a)}<a class="hit" href="#/artist/${a.id}" aria-label="${esc(a.name)}"></a></div><b>${esc(a.name)}</b><span>${esc(a.genres[0])}</span><div style="margin-top:8px">${U.followArtistBtn(a.id, "sm")}</div></div>`))}
         ${U.shead("Songs picked for you")}<div class="two"><div data-reveal>${dw.tracks.slice(0, 5).map((id) => U.trk(id, { list: "playlist:discover-weekly" })).join("")}</div><div data-reveal>${DB.D.tracks.slice(12, 17).map((t) => U.trk(t.id)).join("")}</div></div>`, { crumbs: [["Explore", "#/explore"], ["For You"]] });
     }

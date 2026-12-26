@@ -17,16 +17,17 @@
   DB.SITEMAP = [
     ["Discover", [["home", "Home"], ["explore", "Explore"], ["search", "Search"], ["foryou", "For You"], ["new", "New releases"], ["charts", "Charts"], ["genre/afrobeats", "Genres & moods"]]],
     ["Playback", [["now", "Now Playing"], ["lyrics", "Lyrics"], ["queue", "Queue"], ["radio", "Radio"]]],
-    ["Library", [["library", "Saved"], ["albums", "Albums"], ["artists", "Artists"], ["history", "History"], ["downloads", "Downloads"], ["folders", "Folders"]]],
-    ["Social", [["social", "Followers"], ["activity", "Activity"], ["room", "Listening room"], ["people", "Find people"], ["messages", "Messages"], ["notifications", "Notifications"]]],
-    ["Artists", [["dashboard", "Artist dashboard"], ["events", "Events"], ["merch", "Merch store"]]],
+    ["Library", [["library", "Saved"], ["albums", "Albums"], ["artists", "Artists"], ["history", "History"], ["downloads", "Downloads"]]],
+    ["Social", [["people", "Find people"], ["messages", "Messages"], ["notifications", "Notifications"], ["room", "Listening room"], ["activity", "Activity"]]],
+    ["Artists", [["events", "Events"], ["merch", "Merch store"]]],
     ["Rewards", [["rewind", "Rewind 2026"], ["leaderboard", "Leaderboard"], ["challenges", "Challenges"], ["badges", "Badges"]]],
     ["Account", [["profile", "Profile"], ["settings", "Settings"], ["settings/motion", "Motion & accessibility"]]],
     ["DotBeat", [["help", "Help"], ["about", "About"], ["terms", "Terms"], ["privacy", "Privacy"]]]
   ];
 
-  const unread = () => DB.D.notifications.filter((n, i) => !n.read && i >= DB.S.readNotifs).length;
-  DB.unread = unread;
+
+  const unreadBadge = () => { const n = DB.unread(); return `<em class="badge-n" data-unread ${n ? "" : "hidden"}>${n > 99 ? "99+" : n}</em>`; };
+  const expandBtn = () => `<button class="rb sm2" data-act="collapse" aria-label="Expand sidebar" title="Expand sidebar">${ic("dd", 14)}</button>`;
 
   DB.side = function (page) {
     const path = (DB.cur && DB.cur.path) || "";
@@ -35,8 +36,8 @@
     const mine = DB.S.myPlaylists;
     return `<aside id="side" aria-label="Main navigation">
       <div class="full">
-        <a class="logo" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""><span>Dot<b>Beat</b></span></a>
-        <nav class="nav" aria-label="Main">${DB.NAV_GROUPS.map(([g, items]) => `<div class="sec">${g.toUpperCase()}</div>${items.map((n) => `<a href="#/${n[0]}" class="${nav === n[0] ? "on" : ""}" ${nav === n[0] ? 'aria-current="page"' : ""}>${ic(n[2], 20)}<span>${n[1]}</span>${n[0] === "messages" ? '<em class="badge-n">2</em>' : ""}</a>`).join("")}`).join("")}</nav>
+        <div class="row jb"><a class="logo" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""><span>Dot<b>Beat</b></span></a><button class="rb sm2" data-act="collapse" aria-label="Collapse sidebar" title="Collapse sidebar">${ic("ddl", 14)}</button></div>
+        <nav class="nav" aria-label="Main">${DB.NAV_GROUPS.map(([g, items]) => `<div class="sec">${g.toUpperCase()}</div>${items.map((n) => `<a href="#/${n[0]}" class="${nav === n[0] ? "on" : ""}" ${nav === n[0] ? 'aria-current="page"' : ""}>${ic(n[2], 20)}<span>${n[1]}</span>${n[0] === "messages" ? unreadBadge() : ""}</a>`).join("")}`).join("")}</nav>
         <div class="sec">THEME</div>
         ${DB.themeSwitch()}
         <div class="sec">YOUR COLLECTIONS</div>
@@ -47,24 +48,25 @@
       </div>
       <div class="rl">
         <a class="logo2" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""></a>
-        <button class="rb sm2" data-act="collapse" aria-label="Expand sidebar" data-tip="Expand">${ic("dd", 14)}</button>
-        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}" title="${n[1]}">${ic(n[2], 19)}</a>`).join("")).join("")}</div>
+        ${expandBtn()}
+        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}" title="${n[1]}">${ic(n[2], 19)}${n[0] === "messages" ? unreadBadge() : ""}</a>`).join("")).join("")}</div>
         <div style="flex:1"></div>
         ${(() => { const t = DB.THEMES.find((x) => x[0] === DB.S.settings.theme) || DB.THEMES[0]; return `<button class="rb" data-act="theme" data-cycle="1" aria-label="Theme: ${t[1]}. Click to change" title="Theme: ${t[1]}. Click to change">${ic(t[2], 19)}</button>`; })()}
         <a class="rb" href="#/settings" aria-label="Settings" title="Settings">${ic("gear", 19)}</a>
         <button class="rb" data-act="logout" aria-label="Log out" title="Log out">${ic("out", 19)}</button>
+        ${expandBtn()}
       </div>
     </aside>`;
   };
 
   DB.topbar = function (q = "") {
-    const n = unread();
+    const n = DB.unread();
     return `<header class="top">
       <form class="search" role="search" data-search>${ic("search", 18)}<input name="q" value="${esc(q)}" placeholder="Search songs, artists, albums, people..." aria-label="Search" autocomplete="off">${q ? `<a href="#/search" aria-label="Clear search">${ic("x", 16)}</a>` : ""}</form>
       <button class="rb hd" data-act="voice" aria-label="Search by voice" data-tip="Voice search">${ic("wave", 18)}</button>
       <div class="sp"></div>
       <button class="rb" data-act="cast" aria-label="Connect to a device" data-tip="Devices">${ic("cast", 18)}</button>
-      <a class="rb ${n ? "dot" : ""}" href="#/notifications" aria-label="Notifications${n ? `, ${n} unread` : ""}" data-tip="Notifications">${ic("bell", 18)}</a>
+      <a class="rb ${n ? "dot" : ""}" data-bell href="#/notifications" aria-label="Notifications${n ? `, ${n} unread` : ""}" data-tip="Notifications">${ic("bell", 18)}</a>
       <button class="me" data-act="user-menu" aria-haspopup="menu">${DB.meArt()}<span>${esc(DB.me().name)}</span>${ic("chev", 16)}</button>
     </header>`;
   };
@@ -110,12 +112,12 @@
   DB.ppIcon = ppIcon;
 
   DB.mobileChrome = function (page) {
-    const P = DB.player, t = P.cur, al = DB.albumOf(t), ar = DB.artistOf(t), n = unread();
+    const P = DB.player, t = P.cur, al = DB.albumOf(t), ar = DB.artistOf(t), n = DB.unread();
     const tabs = [["home", "Home", "home"], ["explore", "Search", "search"], ["library", "Library", "lib"], ["social", "Social", "users"], ["profile", "Profile", "user"]];
     return `<header id="mhead">
         <button class="burger" data-act="drawer" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button>
         <a class="logo" href="#/home"><img src="logo.png" alt=""><span>Dot<b>Beat</b></span></a>
-        <a class="rb ${n ? "dot" : ""}" href="#/notifications" aria-label="Notifications">${ic("bell", 18)}</a>
+        <a class="rb ${n ? "dot" : ""}" data-bell href="#/notifications" aria-label="Notifications">${ic("bell", 18)}</a>
       </header>
       <div id="drawer" aria-hidden="true"><nav aria-label="All pages">
         <div class="sec">THEME</div>${DB.themeSwitch()}

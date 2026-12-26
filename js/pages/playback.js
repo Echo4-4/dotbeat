@@ -40,7 +40,7 @@
               <button class="${P().repeat !== "off" ? "red" : ""}" data-act="repeat" aria-label="Repeat ${P().repeat}" style="position:relative">${ic("rep", 22)}${P().repeat === "one" ? "<sup style='position:absolute;top:-6px;right:-8px;font-size:10px'>1</sup>" : ""}</button>
             </div>
             <div class="row gap wrap" style="margin-top:22px">
-              <a class="btn gy sm" href="#/lyrics">${ic("lyr", 15)}Lyrics</a><a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a><a class="btn gy sm" href="#/room">${ic("headph", 15)}Listen together</a><a class="btn gy sm" href="#/comments/${t.id}">${ic("chat", 15)}Comments</a><button class="btn gy sm" data-act="cast">${ic("cast", 15)}Devices</button><button class="btn gy sm" data-act="share" data-url="#/album/${al.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>
+              <a class="btn gy sm" href="#/lyrics">${ic("lyr", 15)}Lyrics</a><a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a><button class="btn gy sm" data-act="cast">${ic("cast", 15)}Devices</button><button class="btn gy sm" data-act="share" data-url="#/album/${al.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>
             </div>
           </div>
         </div></div>`;
@@ -106,8 +106,8 @@
       }
       const live = DB.D.stations[0];
       return U.wrap(`<h1>Radio</h1><p class="mist">Non-stop stations, tuned to what you love.</p>
-        <div class="hero reactive" style="background:linear-gradient(100deg,${live.c1},#1a0a10 60%,${live.c2})">${U.ambient("particles")}<span class="livedot">LIVE</span><h2>${esc(live.name)}</h2><p style="color:#ffffffcc">${esc(live.desc)} · ${DB.num(live.listeners)} listening</p><div class="row gap" style="margin-top:16px"><button class="btn w" data-act="play-list" data-list="station:${live.id}">${ic("play", 16, 1)}Tune in</button><a class="btn o" style="border-color:#ffffff60;color:#fff" href="#/radio/${live.id}">Station page</a></div>${DB.A(live.art, live.c1, live.c2)}</div>
-        ${U.shead("All stations")}${U.cards(DB.D.stations.map((s) => U.tile("station", s, { sub: DB.short(s.listeners) + " listening" })), { all: true })}
+        <div class="hero reactive" style="background:linear-gradient(100deg,${live.c1},#1a0a10 60%,${live.c2})">${U.ambient("particles")}<span class="livedot">LIVE</span><h2>${esc(live.name)}</h2><p style="color:#ffffffcc">${esc(live.desc)}</p><div class="row gap" style="margin-top:16px"><button class="btn w" data-act="play-list" data-list="station:${live.id}">${ic("play", 16, 1)}Tune in</button><a class="btn o" style="border-color:#ffffff60;color:#fff" href="#/radio/${live.id}">Station page</a></div>${DB.A(live.art, live.c1, live.c2)}</div>
+        ${U.shead("All stations")}${U.cards(DB.D.stations.map((s) => U.tile("station", s)), { all: true })}
         ${U.shead("Artist radio")}${U.cards(DB.D.artists.slice(0, 5).map((a) => `<div class="tile round"><div class="card">${DB.arArt(a)}<a class="hit" href="#/radio?seed=${a.id}" aria-label="${esc(a.name)} radio"></a></div><b>${esc(a.name)} Radio</b><span>Based on ${esc(a.name)}</span></div>`))}
         ${U.shead("Genre stations", "#/explore")}<div class="genres">${DB.D.genres.slice(0, 6).map(U.genreTile).join("")}</div>`, { msearch: false });
     },
@@ -117,8 +117,8 @@
     title: (p) => DB.st[p.id].name, nav: "radio", valid: (p) => !!DB.st[p.id], live: ["track"],
     render: (p) => {
       const s = DB.st[p.id], key = `station:${s.id}`, L = DB.listFor(key), seed = DB.ar[s.seed];
-      return U.wrap(`<div class="ph" style="--ph1:${s.c1}">${DB.A(s.art, s.c1, s.c2)}<div><div class="eyebrow"><span class="livedot">LIVE</span> Radio station</div><h1>${esc(s.name)}</h1><p class="desc">${esc(s.desc)}</p><div class="meta">${DB.num(s.listeners)} listening now · Seeded by <a href="#/artist/${seed.id}" style="text-decoration:underline">${esc(seed.name)}</a></div></div></div>
-        <div class="actions">${U.playBtn(key, s.name)}<button class="ico" data-act="share" data-title="${esc(s.name)}" aria-label="Share">${ic("share", 18)}</button><a class="btn gy sm" href="#/room">${ic("headph", 15)}Play in a room</a></div>
+      return U.wrap(`<div class="ph" style="--ph1:${s.c1}">${DB.A(s.art, s.c1, s.c2)}<div><div class="eyebrow"><span class="livedot">LIVE</span> Radio station</div><h1>${esc(s.name)}</h1><p class="desc">${esc(s.desc)}</p><div class="meta">Seeded by <a href="#/artist/${seed.id}" style="text-decoration:underline">${esc(seed.name)}</a></div></div></div>
+        <div class="actions">${U.playBtn(key, s.name)}<button class="ico" data-act="share" data-title="${esc(s.name)}" aria-label="Share">${ic("share", 18)}</button></div>
         ${U.viz(64)}
         ${U.shead("Coming up on this station")}${U.tlist(L.ids, key)}
         ${U.shead("Other stations", "#/radio")}${U.cards(DB.D.stations.filter((x) => x.id !== s.id).map((x) => U.tile("station", x)))}`, { crumbs: [["Radio", "#/radio"], [s.name]] });
