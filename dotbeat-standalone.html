@@ -536,6 +536,27 @@ html.buffering .pp{animation:buffer 1s ease-in-out infinite alternate}@keyframes
   .nowp .np-more svg{width:calc(15*var(--u));height:calc(15*var(--u))}
 }
 
+/* YouTube. The video box must stay at least 200 x 200 with nothing on top of it (see js/video.js). */
+#ytv{position:fixed;z-index:24;right:20px;bottom:calc(var(--player) + 16px);width:356px;border-radius:16px;overflow:hidden;background:var(--sf);border:1px solid var(--ln2);box-shadow:var(--shadow)}
+#ytv[hidden]{display:none}
+#ytv .frame{height:200px;background:#000}#ytv iframe{display:block;width:100%;height:100%;border:0}
+#ytv header{display:flex;align-items:center;gap:4px;height:40px;padding:0 4px 0 14px}#ytv header .f{flex:1;min-width:0}.vb{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--mist);flex:none}.vb:hover{background:var(--sf3);color:var(--tx)}
+#ytv.up{bottom:auto;top:76px}
+#ytv.stage{right:auto;bottom:auto;border:0;border-radius:18px;box-shadow:none;background:#000}#ytv.stage header{display:none}#ytv.stage .frame{height:100%}
+.vdock #view{padding-bottom:264px}
+.vslot{width:100%;aspect-ratio:16/9;min-height:200px;border-radius:18px;background:#000;box-shadow:0 30px 70px #000a}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px 18px}.vt{min-width:0}
+.vimg{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-bottom:10px;background:var(--sf)}.vimg .art{width:100%;height:100%}.vt.on .vimg{outline:3px solid var(--red);outline-offset:2px}
+.vimg .len{position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:6px;background:#000c;color:#fff;font-size:12px;font-weight:600}
+.vimg .vplay{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .2s}.vimg:is(:hover,:focus-visible) .vplay{opacity:1}
+.t2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.35}
+@media (min-width:1101px){.nowp.yt .grid-np{grid-template-columns:minmax(0,calc(690*var(--u))) minmax(0,1fr);gap:calc(40*var(--u))}.nowp.yt .np-meta h1{font-size:calc(32*var(--u))}}
+@media (min-width:761px) and (max-width:1100px){.nowp.yt .grid-np{grid-template-columns:minmax(0,1fr);max-width:640px}}
+@media (max-width:760px){#ytv:not(.stage){right:8px;bottom:calc(132px + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 16px))}#ytv.up{bottom:auto!important;top:64px}#ytv.stage{z-index:20}}
+/* 90 bars have to fit in narrow places too */
+.wavebar{min-width:0}.nowp.yt .wavebar{gap:2px}.nowp.yt .wavebar i{min-width:1px}
+@media (max-width:760px){.wavebar{gap:1.5px}.wavebar i{min-width:1px}#mini .f{flex:1;min-width:0}#mini .f>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
+
 </style>
 <style>
 /* DotBeat motion layer. Every rule is gated by the html data-* attributes that
@@ -705,8 +726,9 @@ window.DOTBEAT_DATA = {
   ],
 
   "faqs": [
-    ["Where does the music come from?","Songs come from Audius, where independent artists share their music for free. Live radio comes from Radio Browser, a public list of radio stations. DotBeat doesn't store any songs."],
-    ["Why can't I find a famous song?","Big stars' official songs need paid licences from record labels, so they usually aren't on Audius. You'll find independent artists, remixes and covers."],
+    ["Where does the music come from?","Songs come from Audius, where independent artists share their music for free. Live radio comes from Radio Browser, a public list of radio stations. You can also search YouTube, and its videos play in YouTube's own player. DotBeat doesn't store any songs."],
+    ["Why can't I find a famous song?","Big stars' official songs need paid licences from record labels, so they usually aren't on Audius. Search for the song and choose YouTube at the top of the results."],
+    ["Why does a YouTube song stop when I leave the page or lock my phone?","YouTube only lets other sites play its videos while they're visible. Songs from Audius and live radio keep playing."],
     ["Can I download songs?","No. The rules of our music source don't allow saved copies, so you need an internet connection to listen."],
     ["How do I hide or report a song?","Tap ⋯ next to the song, then Hide this song or Report. Hidden songs can be shown again in Settings → Data & storage."],
     ["How long do chat messages last?","24 hours. After that a message disappears for both people and is deleted."],
@@ -1046,7 +1068,8 @@ window.DOTBEAT_DATA = {
 </script>
 <script>/* js/music.js */
 /* Real music. Songs, artists and playlists come live from Audius (audius.co), radio stations from
-   Radio Browser (radio-browser.info). The browser talks to both directly.
+   Radio Browser (radio-browser.info). The browser talks to both directly. YouTube is searched through our own
+   server (server/src/youtube.ts), which holds the key; its songs have ids like "yt-<video id>".
    Audius's API terms only allow keeping its content for the current visit, so everything here lives
    in memory. What people like, follow or play is saved as ids and looked up again next time. */
 (function () {
@@ -1129,7 +1152,7 @@ window.DOTBEAT_DATA = {
   };
   const byPlays = (ids) => ids.slice().sort((a, b) => DB.tr[b].plays - DB.tr[a].plays);
   const byDate = (ids) => ids.slice().sort((a, b) => DB.tr[b].date.localeCompare(DB.tr[a].date));
-  M.artistsOf = (ids) => [...new Set(ids.map((id) => DB.tr[id].artist))];
+  M.artistsOf = (ids) => [...new Set(ids.map((id) => DB.tr[id].artist))].filter((id) => !DB.ar[id].yt); // YouTube channels have no page here
 
   /* several requests at once; one that fails leaves an empty list, but if all fail the page says why */
   M.all = async (o) => {
@@ -1156,7 +1179,31 @@ window.DOTBEAT_DATA = {
   M.search = (query) => load(audius("search/full", { query, limit: 30 }), (d) => ({
     tracks: tracks(d && d.tracks), artists: artists(d && d.users).filter((id) => DB.ar[id].songs), albums: lists(d && d.albums), playlists: lists(d && d.playlists)
   }));
-  M.track = (id) => (okId(id) ? load(audius("tracks/" + id), (d) => track(d)) : Promise.resolve(null));
+  /* ---------- YouTube ---------- */
+  const okVideo = (id) => /^yt-[\w-]{11}$/.test(id);
+  const video = (v) => {
+    const id = "yt-" + v.id, artist = "yt-" + v.channelId, image = https(v.image);
+    if (!okVideo(id) || !/^[\w-]+$/.test(v.channelId)) return null;
+    DB.ar[artist] = { id: artist, yt: true, name: v.channel, url: "https://www.youtube.com/channel/" + v.channelId, ...look(artist), art: "person" };
+    DB.tr[id] = { id, yt: true, title: v.title, artist, dur: v.seconds, bpm: 100, genre: "", mood: "", tags: "", desc: "", plays: v.views, date: v.publishedAt.slice(0, 10), url: "https://www.youtube.com/watch?v=" + v.id, ...look(id), img: image, small: image };
+    return id;
+  };
+  const videos = (path) => {
+    const had = memo.get(path); if (had && Date.now() - had.at < 18e5) return had.p;
+    const p = DB.call("GET", path).then((r) => each(r.items, video));
+    memo.set(path, { at: Date.now(), p }); p.catch(() => memo.delete(path));
+    return p;
+  };
+  /* Everyone shares about 100 searches a day: only call this when someone asks for YouTube, never while typing. */
+  M.videos = (q) => videos("youtube/search?q=" + encodeURIComponent(q.trim().replace(/\s+/g, " ").toLowerCase()));
+  const needVideos = async (ids) => {
+    const miss = [...new Set(ids)].filter((id) => okVideo(id) && !DB.tr[id]).map((id) => id.slice(3)).sort(), jobs = [];
+    for (let i = 0; i < miss.length; i += 50) jobs.push(videos("youtube/videos?ids=" + miss.slice(i, i + 50)));
+    await Promise.all(jobs);
+    return ids.filter((id) => DB.tr[id]);
+  };
+
+  M.track = (id) => (okVideo(id) ? needVideos([id]).then((r) => r[0] || null) : okId(id) ? load(audius("tracks/" + id), (d) => track(d)) : Promise.resolve(null));
   M.top = (id) => load(audius(`users/${id}/tracks`, { sort: "plays", limit: 50 }), tracks).then(byPlays);
   M.artist = async (id) => {
     if (!okId(id) || !(await load(audius("users/" + id), (d) => artist(d)))) return null;
@@ -1172,6 +1219,7 @@ window.DOTBEAT_DATA = {
   };
   /* endless-style mix: this artist and artists their listeners also play */
   M.mix = async (id) => {
+    if (!okId(id)) return [];
     const rel = await load(audius(`users/${id}/related`, { limit: 10 }), artists).catch(() => []);
     const tops = (await Promise.allSettled([id, ...rel.slice(0, 6)].map(M.top))).map((r) => (r.status === "fulfilled" ? curated(r.value, 5) : [])), out = [];
     for (let i = 0; i < 5; i++) for (const t of tops) if (t[i]) out.push(t[i]);
@@ -1184,7 +1232,10 @@ window.DOTBEAT_DATA = {
     await Promise.all(jobs);
     return ids.filter((id) => box[id]);
   };
-  M.need = need("tracks", DB.tr, tracks); M.needArtists = need("users", DB.ar, artists); M.needLists = need("playlists", DB.pl, lists);
+  const needSongs = need("tracks", DB.tr, tracks);
+  /* saved songs from both places; YouTube being away doesn't hide the others */
+  M.need = async (ids) => { await Promise.all([needSongs(ids), needVideos(ids).catch((e) => console.warn("YouTube:", e.message))]); return ids.filter((id) => DB.tr[id]); };
+  M.needArtists = need("users", DB.ar, artists); M.needLists = need("playlists", DB.pl, lists);
 
   /* ---------- Live radio ---------- */
   const station = (s) => {
@@ -1221,17 +1272,99 @@ window.DOTBEAT_DATA = {
   };
   M.listTitle = (key) => {
     const i = key.indexOf(":"), kind = key.slice(0, i), id = key.slice(i + 1), pl = DB.pl[id] || DB.S.myPlaylists.find((p) => p.id === id);
-    return { playlist: pl && pl.title, artist: DB.ar[id] && DB.ar[id].name, mix: DB.ar[id] && DB.ar[id].name + " Radio", genre: DB.gn[id] && DB.gn[id].name, charts: "Trending", liked: "Liked Songs", history: "Recently played", new: "New releases", gems: "Hidden gems" }[kind] || "Your selection";
+    return { playlist: pl && pl.title, artist: DB.ar[id] && DB.ar[id].name, mix: DB.ar[id] && DB.ar[id].name + " Radio", genre: DB.gn[id] && DB.gn[id].name, charts: "Trending", liked: "Liked Songs", history: "Recently played", new: "New releases", gems: "Hidden gems", ids: id.startsWith("yt-") && "YouTube" }[kind] || "Your selection";
   };
 })();
 
 </script>
-<script>/* js/player.js */
-/* DotBeat player: queue, real audio, visualizer signal. Every UI piece listens to DB.player events. */
+<script>/* js/video.js */
+/* YouTube's own player. DotBeat's player (player.js) tells it what to do and listens through DB.video.on.
+   YouTube's rules (https://developers.google.com/youtube/terms/required-minimum-functionality), please keep them:
+   - the video is always visible while it plays, at least 200 x 200 pixels, with nothing on top of it
+   - it never plays in the background: player.js pauses it when the page is hidden
+   So there is one video box for the whole app. It fills the space marked .vslot on Now Playing and floats in a
+   corner on every other page. It is never moved inside the page, because that would restart the video. */
 (function () {
-  const DB = window.DB, audio = new Audio();
+  const DB = window.DB, ic = DB.ic, esc = DB.esc;
+  const V = (DB.video = { on: {}, id: null }); // id: the YouTube id that is loaded, or null
+  let box, yt = null, ready = false, script = null, paused = false, vol = [0.7, false], placed = "";
+
+  const loadScript = () => script || (script = new Promise((ok, no) => {
+    if (window.YT && window.YT.Player) return ok();
+    window.onYouTubeIframeAPIReady = ok;
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { script = null; s.remove(); no(); };
+    document.head.append(s);
+  }));
+
+  function show() {
+    if (!box) {
+      box = document.createElement("section"); box.id = "ytv"; box.setAttribute("aria-label", "Video");
+      box.innerHTML = `<header><a href="#/now" class="f ell b sm"></a><a href="#/now" class="vb" aria-label="Open Now Playing">${ic("exp", 16)}</a><button class="vb" data-act="close-video" aria-label="Stop and close the video">${ic("x", 18)}</button></header><div class="frame"><div></div></div>`;
+      document.body.append(box);
+    }
+    box.hidden = false; placed = ""; place();
+  }
+
+  /* put the box over the space for it on Now Playing, or in the corner */
+  function place() {
+    if (!box || box.hidden) return;
+    const slot = document.querySelector(".vslot"), r = slot && slot.getBoundingClientRect(), main = r && DB.$("#main").getBoundingClientRect();
+    const seen = r ? Math.min(r.bottom, main.bottom) - Math.max(r.top, main.top) : 0, big = r && r.width > 0 && seen > r.height * 0.6;
+    const css = big ? `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;clip-path:inset(${Math.max(0, main.top - r.top)}px 0 ${Math.max(0, r.bottom - main.bottom)}px round 18px)` : "";
+    const up = !big && DB.cur && DB.cur.path.startsWith("messages"); // don't cover the box people type in
+    const now = `${big}|${up}|${css}`; if (now === placed) return;
+    placed = now; box.style.cssText = css; box.classList.toggle("stage", !!big); box.classList.toggle("up", !!up);
+    document.documentElement.classList.toggle("vdock", !big);
+  }
+
+  const say = (what) => V.on[what] && V.on[what]();
+  const STATES = { 0: "ended", 1: "playing", 2: "paused", 3: "waiting" };
+
+  V.play = function (t) {
+    const id = t.id.slice(3);
+    V.id = id; paused = false; show(); box.querySelector("header a").textContent = t.title;
+    if (ready) return yt.loadVideoById(id);
+    if (yt) return; // still starting; onReady picks up V.id
+    loadScript().then(() => {
+      if (yt || !V.id) return;
+      const first = V.id;
+      yt = new window.YT.Player(box.querySelector(".frame>div"), {
+        width: "100%", height: "100%", videoId: first, playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin },
+        events: {
+          onReady: () => {
+            ready = true; V.vol(...vol);
+            if (!V.id) yt.stopVideo(); else if (V.id !== first) yt.loadVideoById(V.id); else if (paused) yt.pauseVideo(); else yt.playVideo();
+          },
+          onStateChange: (e) => { if (V.id && STATES[e.data]) say(STATES[e.data]); },
+          onError: (e) => { console.warn("YouTube can't play this video, code", e.data); if (V.id) say("error"); },
+          onAutoplayBlocked: () => { if (V.id) say("blocked"); }
+        }
+      });
+    }, () => { if (V.id) say("error"); });
+  };
+  V.pause = () => { paused = true; if (ready) yt.pauseVideo(); };
+  V.resume = () => { paused = false; if (ready) yt.playVideo(); };
+  V.seek = (s) => { if (ready) yt.seekTo(s, true); };
+  V.vol = (v, muted) => { vol = [v, muted]; if (ready) { yt.setVolume(v * 100); muted ? yt.mute() : yt.unMute(); } };
+  V.stop = () => {
+    if (!V.id) return;
+    V.id = null; if (ready) yt.stopVideo();
+    box.hidden = true; document.documentElement.classList.remove("vdock");
+  };
+  V.buffering = () => ready && yt.getPlayerState() === 3;
+  V.time = () => (ready && V.id && yt.getCurrentTime()) || 0;
+  V.length = () => (ready && V.id && yt.getDuration()) || 0;
+  V.place = place;
+})();
+
+</script>
+<script>/* js/player.js */
+/* DotBeat player: queue, real audio, visualizer signal. Every UI piece listens to DB.player events.
+   Songs from Audius and radio play in an <audio> element, YouTube songs in the video box (video.js). */
+(function () {
+  const DB = window.DB, V = DB.video, audio = new Audio();
   const listeners = [];
-  let fails = 0, slow, counted = true;
+  let fails = 0, slow, counted = true, away = false; // away: the video is waiting for people to come back to the page
   const P = (DB.player = {
     queue: [], idx: 0, pos: 0, playing: false, loading: false, shuffle: false, repeat: "off", vol: 0.7, muted: false,
     ctx: { key: "", title: "" }, // what is playing: a list key like "playlist:abc", see DB.music.list
@@ -1243,25 +1376,34 @@ window.DOTBEAT_DATA = {
     get upNext() { return P.queue.slice(P.idx + 1); }
   });
 
+  const isVideo = () => !!(P.cur && P.cur.yt);
+
   /* ---------- Loading and playing the current song ---------- */
   function start() {
     const t = P.cur; if (!t) return;
-    P.pos = 0; P.playing = P.loading = true; counted = false;
-    audio.src = DB.music.src(t);
-    watch(); resume(); describe(t); extend(t);
+    P.pos = 0; P.playing = P.loading = true; counted = away = false; clearTimeout(slow);
+    if (t.yt) {
+      audio.pause();
+      if (document.hidden) { V.stop(); P.playing = P.loading = false; away = true; } else { V.play(t); watch(); }
+    } else { V.stop(); audio.src = DB.music.src(t); watch(); resume(); }
+    describe(t); extend(t);
     P.emit("track");
   }
   function resume() {
+    if (isVideo()) return V.resume();
     audio.play().catch((e) => {
       if (e.name !== "NotAllowedError") return; // a broken file is handled by the "error" event
       P.playing = P.loading = false; P.emit("state"); DB.toast("Tap play to start the music");
     });
   }
   /* give up on a song or station that doesn't start */
-  const watch = () => { clearTimeout(slow); slow = setTimeout(() => { if (P.playing && P.loading) broken(); }, 25000); };
+  const watch = () => { clearTimeout(slow); slow = setTimeout(() => { if (!P.playing || !P.loading) return;
+    if (!isVideo()) return broken();
+    if (!V.buffering()) { P.playing = P.loading = false; P.emit("state"); } // an ad, or the video waits for a tap; "playing" follows
+  }, 25000); };
   function broken() {
     const t = P.cur; if (!t || !P.playing) return;
-    clearTimeout(slow); audio.pause(); fails++;
+    clearTimeout(slow); audio.pause(); V.stop(); fails++;
     if (!navigator.onLine || t.live || fails >= 3 || P.idx >= P.queue.length - 1) {
       P.playing = P.loading = false; fails = 0; P.emit("state");
       return DB.toast(!navigator.onLine ? "You're offline" : t.live ? `<b>${DB.esc(t.title)}</b> isn't on air right now` : `<b>${DB.esc(t.title)}</b> couldn't be played`);
@@ -1271,25 +1413,42 @@ window.DOTBEAT_DATA = {
   }
   /* last song of a list: line up similar songs so the music goes on */
   function extend(t) {
-    if (t.live || !DB.S.settings.autoplay || P.repeat !== "off" || P.idx < P.queue.length - 1) return;
+    if (t.live || t.yt || !DB.S.settings.autoplay || P.repeat !== "off" || P.idx < P.queue.length - 1) return;
     DB.music.mix(t.artist).then((ids) => {
       if (P.cur !== t || P.idx < P.queue.length - 1) return;
       P.queue.push(...ids.filter((id) => DB.music.ok(id) && !P.queue.includes(id)).slice(0, 20)); P.emit("queue");
     }, () => {});
   }
-  audio.addEventListener("playing", () => {
-    if (!P.cur) return;
+  const sounding = () => {
     P.loading = false; P.playing = true; fails = 0; clearTimeout(slow);
     if (!counted) { counted = true; if (!P.cur.live) P.remember(P.cur.id); }
     P.emit("state");
-  });
-  audio.addEventListener("waiting", () => { if (P.playing) { P.loading = true; watch(); P.emit("state"); } });
-  audio.addEventListener("timeupdate", () => { if (P.cur && !P.loading) { P.pos = audio.currentTime; P.emit("tick"); } });
-  audio.addEventListener("durationchange", () => { if (P.cur && !P.cur.live && isFinite(audio.duration)) P.cur.dur = audio.duration; });
-  audio.addEventListener("ended", () => { if (P.playing) P.next(true); });
-  audio.addEventListener("error", broken);
+  };
+  const waiting = () => { if (P.playing) { P.loading = true; watch(); P.emit("state"); } };
+  const ended = () => { if (P.playing) P.next(true); };
+  /* each source only counts while it's the one that should be playing */
+  const own = (fn) => () => { if (P.cur && !isVideo()) fn(); }, video = (fn) => () => { if (isVideo()) fn(); };
+  audio.addEventListener("playing", own(sounding));
+  audio.addEventListener("waiting", own(waiting));
+  audio.addEventListener("timeupdate", () => { if (P.cur && !isVideo() && !P.loading) { P.pos = audio.currentTime; P.emit("tick"); } });
+  audio.addEventListener("durationchange", () => { if (P.cur && !P.cur.live && !isVideo() && isFinite(audio.duration)) P.cur.dur = audio.duration; });
+  audio.addEventListener("ended", own(ended));
+  audio.addEventListener("error", own(broken));
   /* paused by the device: headphones unplugged, a phone call */
-  audio.addEventListener("pause", () => { if (P.playing && !P.loading && !audio.ended && audio.paused) { P.playing = false; P.emit("state"); } });
+  audio.addEventListener("pause", own(() => { if (P.playing && !P.loading && !audio.ended && audio.paused) { P.playing = false; P.emit("state"); } }));
+
+  /* ---------- YouTube videos: people can also use the buttons on the video itself ---------- */
+  const halted = () => { if (P.playing) { P.playing = P.loading = false; clearTimeout(slow); P.emit("state"); } };
+  V.on = {
+    playing: video(() => { if (document.hidden) return V.pause(); sounding(); }), waiting: video(waiting), ended: video(ended), error: video(broken), paused: video(halted),
+    blocked: video(() => { halted(); DB.toast("Tap the video to start it"); })
+  };
+  setInterval(video(() => { if (P.loading || !V.id) return; P.pos = V.time(); P.cur.dur = V.length() || P.cur.dur; P.emit("tick"); }), 250);
+  /* YouTube doesn't allow videos to play in the background */
+  document.addEventListener("visibilitychange", video(() => {
+    if (document.hidden) { if (P.playing) { away = true; V.pause(); halted(); } }
+    else if (away) { away = false; P.toggle(); }
+  }));
 
   /* ---------- Controls ---------- */
   /* play a song inside a list; ctx says which list */
@@ -1306,28 +1465,32 @@ window.DOTBEAT_DATA = {
   P.playList = (list, ctx, shuffle) => { if (shuffle !== undefined) P.shuffle = shuffle; P.play(P.shuffle ? list[(Math.random() * list.length) | 0] : list[0], list, ctx); };
   P.toggle = () => {
     if (!P.cur) return DB.toast("Pick a song to play", "#/explore", "Explore");
+    if (isVideo() && document.hidden) return;
     P.playing = !P.playing;
-    if (!P.playing) { P.loading = false; clearTimeout(slow); audio.pause(); }
+    if (!P.playing) { P.loading = false; clearTimeout(slow); audio.pause(); V.pause(); }
+    else if (isVideo()) { if (!V.id) return start(); P.loading = true; watch(); resume(); }
     else if (P.cur.live || audio.error || !audio.src) return start(); // radio goes back to what's on air now
     else { P.loading = audio.readyState < 3; watch(); resume(); }
     P.emit("state");
   };
   P.next = function (auto) {
     if (P.repeat === "one" && auto) return start();
+    const heard = auto && document.hidden ? P.queue.findIndex((id, i) => i > P.idx && DB.tr[id] && !DB.tr[id].yt) : -1;
+    if (heard > 0) { P.idx = heard; return start(); } // videos can't play while the page is hidden, songs can
     if (P.idx < P.queue.length - 1) P.idx++;
     else if (P.repeat === "all" && P.queue.length) P.idx = 0;
     else { if (auto) { P.playing = P.loading = false; P.emit("state"); } return; }
     start();
   };
   P.prev = function () { if (!P.cur) return; if ((P.pos > 5 || P.idx === 0) && !P.cur.live) return P.seek(0); P.idx = Math.max(0, P.idx - 1); start(); };
-  P.seek = (frac) => { const t = P.cur; if (!t || t.live) return; P.pos = Math.max(0, Math.min(1, frac)) * t.dur; audio.currentTime = P.pos; P.emit("tick"); };
-  P.stop = () => { P.playing = P.loading = false; clearTimeout(slow); audio.pause(); audio.removeAttribute("src"); P.queue = []; P.idx = P.pos = 0; P.ctx = { key: "", title: "" }; P.emit("track"); };
+  P.seek = (frac) => { const t = P.cur; if (!t || t.live) return; P.pos = Math.max(0, Math.min(1, frac)) * t.dur; isVideo() ? V.seek(P.pos) : (audio.currentTime = P.pos); P.emit("tick"); };
+  P.stop = () => { P.playing = P.loading = false; clearTimeout(slow); audio.pause(); audio.removeAttribute("src"); V.stop(); P.queue = []; P.idx = P.pos = 0; P.ctx = { key: "", title: "" }; P.emit("track"); };
   P.setShuffle = () => { P.shuffle = !P.shuffle; P.emit("state"); };
   P.cycleRepeat = () => { P.repeat = { off: "all", all: "one", one: "off" }[P.repeat]; P.emit("state"); };
-  const applyVol = () => { audio.volume = P.vol; audio.muted = P.muted; P.emit("state"); };
+  const applyVol = () => { audio.volume = P.vol; audio.muted = P.muted; V.vol(P.vol, P.muted); P.emit("state"); };
   P.setVol = (v) => { P.vol = Math.max(0, Math.min(1, v)); P.muted = P.vol === 0; applyVol(); };
   P.toggleMute = () => { P.muted = !P.muted; applyVol(); };
-  audio.volume = P.vol;
+  audio.volume = P.vol; V.vol(P.vol, false);
   P.addToQueue = (id) => { P.queue.push(id); P.emit("queue"); };
   P.playNext = (id) => { P.queue.splice(P.idx + 1, 0, id); P.emit("queue"); };
   P.removeAt = (i) => { if (i === P.idx) return; P.queue.splice(i, 1); if (i < P.idx) P.idx--; P.emit("queue"); };
@@ -1352,7 +1515,7 @@ window.DOTBEAT_DATA = {
       const spb = 60 / P.cur.bpm, t = (now - t0) / 1000;
       P.beat = Math.pow(1 - (t % spb) / spb, 3);
     } else P.beat *= 0.9;
-    P.emit("frame");
+    P.emit("frame"); V.place();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1697,7 +1860,9 @@ window.DOTBEAT_DATA = {
   DB.crumbs = (list) => `<nav class="crumbs" aria-label="Breadcrumb">${list.map((c, i) => i < list.length - 1 ? `<a href="${c[1]}" style="--i:${i}">${esc(c[0])}</a>${ic("chevr", 14)}` : `<span style="--i:${i}" aria-current="page">${esc(c[0])}</span>`).join("")}</nav>`;
 
   /* the line under a song title */
-  DB.byline = (t, cls = "mist sm", style = "") => (t.live ? `<span class="${cls}" style="${style}">Live radio</span>` : `<a href="#/artist/${t.artist}" class="${cls}" style="${style}">${esc(DB.ar[t.artist].name)}</a>`);
+  DB.byline = (t, cls = "mist sm", style = "") => (t.live ? `<span class="${cls}" style="${style}">Live radio</span>` : `<a ${DB.toArtist(DB.ar[t.artist])} class="${cls}" style="${style}">${esc(DB.ar[t.artist].name)}</a>`);
+  /* an artist's page here, or the channel on YouTube */
+  DB.toArtist = (a) => (a.yt ? `href="${esc(a.url)}" target="_blank" rel="noopener"` : `href="#/artist/${a.id}"`);
   DB.home = (t) => (t.live ? "#/radio" : "#/song/" + t.id);
   DB.heartOf = (t) => (t.live ? "" : DB.heart(t.id));
   const note = () => DB.A("rings", "#7a1620", "#ff8a80");
@@ -1922,6 +2087,7 @@ window.DOTBEAT_DATA = {
     if (el.dataset.shuffle) DB.toast("Shuffling " + esc(L.ctx.title));
   };
   A["play-station"] = (el) => { if (DB.ui.isCur(el.dataset.id)) return P().toggle(); P().play(el.dataset.id, DB.$$("[data-act='play-station']").map((b) => b.dataset.id), { key: "radio:", title: "Live radio" }); };
+  A["close-video"] = () => P().stop();
   A.reload = () => DB.render({ force: true, silent: true });
   A.toggle = () => P().toggle();
   A.next = () => P().next();
@@ -2026,9 +2192,9 @@ window.DOTBEAT_DATA = {
       <button data-act="play-next" data-id="${t.id}">${ic("q", 17)}Play next</button>
       <button data-act="queue-add" data-id="${t.id}">${ic("plus", 17)}Add to queue</button>
       <button data-act="add-to-playlist" data-id="${t.id}">${ic("lib", 17)}Add to playlist</button>
-      <a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Similar songs</a>
+      ${t.yt ? "" : `<a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Similar songs</a>`}
       <a href="#/song/${t.id}" data-act="close-modal">${ic("note", 17)}About this song</a>
-      <a href="#/artist/${ar.id}" data-act="close-modal">${ic("user", 17)}Go to artist</a>
+      <a ${DB.toArtist(ar)} data-act="close-modal">${ic("user", 17)}${t.yt ? "Channel on YouTube" : "Go to artist"}</a>
       <button data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 17)}Share</button>
       <button data-act="hide-song" data-id="${t.id}">${ic("eyeoff", 17)}Hide this song</button>
       <button data-act="report-song" data-id="${t.id}">${ic("info", 17)}Report</button></div>`, "bottom");
@@ -2043,10 +2209,10 @@ window.DOTBEAT_DATA = {
   };
   A["hide-song"] = (el) => { hide(el.dataset.id); DB.toast("You won't see this song again", "#/settings/data", "Undo"); };
   A["unhide"] = () => { DB.S.hidden = []; DB.save(); DB.render({ keepScroll: true, silent: true }); DB.toast("Hidden songs are back"); };
-  /* DotBeat only plays the song; Audius holds the file, so only they can take it down. */
+  /* DotBeat only plays the song; Audius or YouTube holds the file, so only they can take it down. */
   A["report-song"] = (el) => {
-    const t = DB.tr[el.dataset.id]; hide(t.id);
-    DB.modal(`<h2>Report “${esc(t.title)}”</h2><p class="mist">We've hidden it for you. The song itself is kept by Audius, so to have it removed for everyone, for example because it was uploaded without permission, tell them about it.</p><div class="row gap wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">${ic("ext", 16)}Open it on Audius</a></div>`);
+    const t = DB.tr[el.dataset.id], site = t.yt ? "YouTube" : "Audius"; hide(t.id);
+    DB.modal(`<h2>Report “${esc(t.title)}”</h2><p class="mist">We've hidden it for you. The song itself is kept by ${site}, so to have it removed for everyone, for example because it was uploaded without permission, tell them about it.</p><div class="row gap wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">${ic("ext", 16)}Open it on ${site}</a></div>`);
   };
   A["play-next"] = (el) => { P().playNext(el.dataset.id); DB.closeModal(); DB.toast(`<b>${esc(DB.tr[el.dataset.id].title)}</b> will play next`, "#/queue", "Queue"); };
   A["queue-add"] = (el) => { P().addToQueue(el.dataset.id); DB.closeModal(); DB.toast("Added to queue", "#/queue", "Queue"); };
@@ -2258,7 +2424,7 @@ window.DOTBEAT_DATA = {
       return `<div class="tr ${on ? "on" : ""}" data-tid="${id}">
         <button class="trk-hit" data-act="play" data-id="${id}" data-list="${list}" aria-label="Play ${esc(t.title)}"></button>
         <span class="num"><span class="nn">${i + 1}</span><span class="pi">${ic("play", 14, 1)}</span>${DB.eq()}</span>
-        <span class="t">${DB.tArt(id)}<span style="min-width:0"><b>${esc(t.title)}</b><a class="sm mist" href="#/artist/${ar.id}">${esc(ar.name)}</a></span></span>
+        <span class="t">${DB.tArt(id)}<span style="min-width:0"><b>${esc(t.title)}</b>${DB.byline(t, "sm mist")}</span></span>
         <span class="c-al ell">${esc(t.genre)}</span><span class="c-date"></span>
         ${DB.heart(id)}<span class="c-dur">${DB.fmt(t.dur)}</span>
         <button class="more mist" data-act="track-menu" data-id="${id}" aria-label="More options">${ic("more", 18)}</button>
@@ -2280,6 +2446,9 @@ window.DOTBEAT_DATA = {
   U.genreTile = (g) => `<a class="g" href="#/genre/${g.id}" data-zoom style="background:${g.color}">${esc(g.name)}${DB.A("rings", g.color, "#ffffff")}</a>`;
   /* Credit, and the way to the artist's own page. */
   U.credit = (url, label = "Listen on Audius") => `<a class="see credit" href="${esc(url)}" target="_blank" rel="noopener">${ic("ext", 14)}${label}</a>`;
+  U.creditOf = (t) => U.credit(t.url, t.live ? "Station website" : t.yt ? "Watch on YouTube" : "Listen on Audius");
+  /* YouTube results: wide pictures, like the videos themselves */
+  U.videos = (ids) => { const list = "ids:" + ids.join(","); return `<div class="vgrid" data-reveal>${ids.map((id) => { const t = DB.tr[id]; return `<div class="vt ${U.isCur(id) ? "on" : ""}"><button class="vimg" data-act="play" data-id="${id}" data-list="${list}" aria-label="Play ${esc(t.title)}">${DB.art(t)}<span class="len">${DB.fmt(t.dur)}</span><span class="vplay">${ic("play", 20, 1)}</span></button><div class="row gap" style="align-items:flex-start"><div class="f" style="min-width:0"><b class="t2">${esc(t.title)}</b>${DB.byline(t)}</div>${DB.heart(id)}<button class="more mist" data-act="track-menu" data-id="${id}" aria-label="More options for ${esc(t.title)}">${ic("more", 18)}</button></div></div>`; }).join("")}</div>`; };
   U.cards = (items, o = {}) => `<div class="${o.scroll ? "hscroll" : "cards"} ${o.all ? "all" : ""}" data-reveal>${items.join("")}</div>`;
 
   U.followArtistBtn = (id, cls = "") => { const on = DB.has("followArtists", id); return `<button class="btn ${on ? "o following" : "w"} ${cls}" data-act="follow-artist" data-id="${id}" aria-pressed="${on}">${on ? `${ic("ucheck", 16)}Following` : `${ic("uplus", 16)}Follow`}</button>`; };
@@ -2435,26 +2604,36 @@ window.DOTBEAT_DATA = {
   /* ---------- Search results ---------- */
   DB.page("search", {
     title: (p, q) => (q.q ? `Search: ${q.q}` : "Search"), nav: "explore", tab: "explore", live: ["track"],
-    load: (p, q) => ((q.q || "").trim() ? M.search(q.q.trim()) : { tracks: [], artists: [], albums: [], playlists: [] }),
+    load: async (p, q) => {
+      const term = (q.q || "").trim(), nothing = { tracks: [], artists: [], albums: [], playlists: [] };
+      if (!term) return nothing;
+      if (q.type !== "youtube") return M.search(term);
+      const [r, v] = await Promise.allSettled([M.search(term), M.videos(term)]);
+      return { ...(r.value || nothing), videos: v.value || [], problem: v.reason };
+    },
     render: (p, q, r) => {
       const term = (q.q || "").trim(), t = term.toLowerCase(), type = q.type || "all";
       if (!term) return U.wrap(`<h1>Search</h1><p class="mist">Find songs, artists, playlists and people.</p>${U.shead("Browse all", "#/explore")}${genreTiles()}`, { msearch: true, q: term });
       const tracks = r.tracks.filter(M.ok), { artists, albums } = r, mine = DB.S.myPlaylists.filter((x) => x.title.toLowerCase().includes(t));
       const lists = [...mine, ...r.playlists.map((id) => DB.pl[id])], genres = DB.D.genres.filter((g) => g.name.toLowerCase().includes(t));
       const total = tracks.length + artists.length + albums.length + lists.length + genres.length;
-      const types = [["all", "All"], ["songs", `Songs (${tracks.length})`], ["artists", `Artists (${artists.length})`], ["albums", `Albums (${albums.length})`], ["playlists", `Playlists (${lists.length})`], ["people", "People"]];
+      const types = [["all", "All"], ...(DB.hasServer ? [["youtube", "YouTube"]] : []), ["songs", `Songs (${tracks.length})`], ["artists", `Artists (${artists.length})`], ["albums", `Albums (${albums.length})`], ["playlists", `Playlists (${lists.length})`], ["people", "People"]];
       const qs = (ty) => `#/search?q=${encodeURIComponent(term)}${ty === "all" ? "" : "&type=" + ty}`, all = `ids:${tracks.join(",")}`;
       /* an artist only comes first when that's clearly who they typed */
       const star = artists.find((id) => DB.ar[id].name.toLowerCase() === t), top = star ? DB.ar[star] : DB.tr[tracks[0]];
       const peopleBox = DB.S.user && t.length > 1 ? `<div data-people="${esc(term)}"></div>` : "";
+      const onYouTube = DB.hasServer ? `<a class="btn o" href="${qs("youtube")}">${ic("play", 16)}Search YouTube</a>` : "";
       let body = "";
-      if (type === "people") body = peopleBox || U.empty("users", "Find people", DB.S.user ? "Type at least 2 letters." : "Log in to find other people.");
-      else if (!total) body = U.empty("search", `No results for “${esc(term)}”`, "Check the spelling, or try a different word. Songs by big stars usually aren't available here.", `<div class="row gap"><a class="btn" href="#/explore">Browse genres</a><a class="btn o" href="#/people">Search people</a></div>`) + peopleBox;
+      if (type === "youtube") body = r.problem ? U.empty("info", "YouTube search didn't work", esc(r.problem.message), `<a class="btn o" href="https://www.youtube.com/results?search_query=${encodeURIComponent(term)}" target="_blank" rel="noopener">${ic("ext", 16)}Look on YouTube</a>`)
+        : r.videos.some(M.ok) ? `${U.videos(r.videos.filter(M.ok))}<p class="mist sm" style="margin-top:24px">Videos from <a class="see" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>. They pause when you leave this page, because YouTube doesn't allow playing in the background.</p>`
+        : U.empty("search", `Nothing on YouTube for “${esc(term)}”`, "Check the spelling, or try a different word.");
+      else if (type === "people") body = peopleBox || U.empty("users", "Find people", DB.S.user ? "Type at least 2 letters." : "Log in to find other people.");
+      else if (!total) body = U.empty("search", `No results for “${esc(term)}”`, "Check the spelling, or try a different word." + (DB.hasServer ? " Big stars are usually only on YouTube." : ""), `<div class="row gap wrap" style="justify-content:center">${onYouTube}<a class="btn o" href="#/explore">Browse genres</a><a class="btn o" href="#/people">Search people</a></div>`) + peopleBox;
       else if (type === "songs") body = tracks.length ? U.tlist(tracks, all) : none;
       else if (type === "artists") body = artists.length ? U.tiles("artist", artists) : none;
       else if (type === "albums") body = albums.length ? U.tiles("album", albums) : none;
       else if (type === "playlists") body = lists.length ? U.cards(lists.map((x) => U.tile("playlist", x)), { all: true }) : none;
-      else body = `<div class="two">
+      else body = `${onYouTube ? `<div class="box row jb gap wrap" style="margin-bottom:20px"><span>Looking for a famous song? Big stars are usually only on YouTube.</span>${onYouTube}</div>` : ""}<div class="two">
           <div>${top ? `<h2 style="margin-bottom:12px">Top result</h2><a class="top1" href="#/${star ? "artist" : "song"}/${top.id}" data-zoom><div class="bgart">${DB.art(top)}</div>
             <h1>${esc(top.name || top.title)}</h1><span class="chip" style="width:fit-content;margin-top:8px">${star ? "Artist" : "Song · " + esc(DB.ar[top.artist].name)}</span></a>` : ""}</div>
           <div>${tracks.length ? `<div class="shead" style="margin-top:4px"><h2>Songs</h2><a class="see" href="${qs("songs")}">See all</a></div>${U.rows(tracks, all, { max: 5 })}` : ""}</div></div>
@@ -2521,7 +2700,7 @@ window.DOTBEAT_DATA = {
     title: "For You", nav: "explore", live: ["track"],
     load: async () => {
       const known = await M.need([...DB.S.history.slice(0, 30), ...DB.S.liked.slice(0, 30)]).catch(() => []), n = {};
-      for (const id of known) { const a = DB.tr[id].artist; n[a] = (n[a] || 0) + (DB.S.plays[id] || 1); }
+      for (const id of known.filter((x) => !DB.tr[x].yt)) { const a = DB.tr[id].artist; n[a] = (n[a] || 0) + (DB.S.plays[id] || 1); }
       for (const a of DB.S.followArtists.slice(0, 10)) n[a] = (n[a] || 0) + 5;
       const seeds = await M.needArtists(Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 3)).catch(() => []);
       const { gems, mixes } = await M.all({ gems: M.gems(), mixes: Promise.all(seeds.map((a) => M.mix(a).catch(() => []))) });
@@ -2549,19 +2728,20 @@ window.DOTBEAT_DATA = {
       const t = P().cur, mode = DB.S.npMode === "queue" ? "queue" : "viz"; if (!t) return idle();
       document.documentElement.style.setProperty("--bpm", t.bpm);
       const facts = t.live ? [t.place] : [t.genre, t.date.slice(0, 4), P().ctx.title && "From " + P().ctx.title];
-      const side = mode === "queue"
+      const about = `<p class="np-facts" style="color:#ffffffb0;font-size:13px">${facts.filter(Boolean).map(esc).join(" · ")}</p>`;
+      const side = t.yt ? about : mode === "queue"
         ? `<div style="max-height:52vh;overflow:auto">${U.rows(P().upNext, "", { max: 8 }) || `<p class="mist">Queue is empty.</p>`}<a class="see" href="#/queue" style="display:block;margin-top:10px">Open full queue</a></div>`
-        : `${U.viz(56)}<p class="np-facts" style="color:#ffffffb0;font-size:13px">${facts.filter(Boolean).map(esc).join(" · ")}</p>`;
-      return `<div class="nowp">
+        : U.viz(56) + about;
+      return `<div class="nowp ${t.yt ? "yt" : ""}">
         <div class="backdrop">${DB.art(t)}</div>
         <div class="row jb np-top" style="max-width:1180px;margin:0 auto"><button class="ico" data-act="close-player" aria-label="Close Now Playing" style="color:#fff;border-color:#ffffff40">${ic("chev", 18)}</button>
           <div style="text-align:center;min-width:0"><div class="capl" style="color:#ffffffa0">${t.live ? "Live radio" : "Playing from"}</div><b class="ell" style="display:block">${esc(t.live ? t.place : P().ctx.title || "Your queue")}</b></div>
           ${t.live ? `<span style="width:40px"></span>` : `<button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options" style="color:#fff;border-color:#ffffff40">${ic("more", 18)}</button>`}</div>
         <div class="grid-np">
-          <div class="np-disc" data-morph-target><div class="record"><div class="lbl2">${DB.art(t)}</div></div><div class="sleeve scratchable" style="view-transition-name:np-art">${DB.art(t)}</div></div>
+          ${t.yt ? `<div class="vslot"></div>` : `<div class="np-disc" data-morph-target><div class="record"><div class="lbl2">${DB.art(t)}</div></div><div class="sleeve scratchable" style="view-transition-name:np-art">${DB.art(t)}</div></div>`}
           <div class="np-meta">
             <div class="row jb gap"><div style="min-width:0"><h1>${esc(t.title)}</h1>${DB.byline(t, "art-link")}</div>${DB.heartOf(t)}</div>
-            <div class="np-tabs" style="margin-top:20px">${[["viz", "Visualizer"], ["queue", "Up next"]].map(([k, l]) => `<button class="pill ${mode === k ? "on" : ""}" data-act="np-mode" data-m="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>
+            ${t.yt ? `<div style="height:14px"></div>` : `<div class="np-tabs" style="margin-top:20px">${[["viz", "Visualizer"], ["queue", "Up next"]].map(([k, l]) => `<button class="pill ${mode === k ? "on" : ""}" data-act="np-mode" data-m="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>`}
             ${side}
             ${t.live ? `<div style="margin:18px 0"><span class="livedot">LIVE</span></div>` : `${U.wave(t.id)}
             <div class="row jb sm np-time" style="color:#ffffffa0;font-variant-numeric:tabular-nums"><span data-cur>${DB.fmt(P().pos)}</span><span>${DB.fmt(t.dur)}</span></div>`}
@@ -2573,7 +2753,7 @@ window.DOTBEAT_DATA = {
               <button class="${P().repeat !== "off" ? "red" : ""}" data-act="repeat" aria-label="Repeat ${P().repeat}" style="position:relative">${ic("rep", 22)}${P().repeat === "one" ? "<sup style='position:absolute;top:-6px;right:-8px;font-size:10px'>1</sup>" : ""}</button>
             </div>
             <div class="row gap wrap np-more" style="margin-top:22px">
-              <a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a>${t.live ? "" : `<button class="btn gy sm" data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>`}${t.url ? U.credit(t.url, t.live ? "Station website" : "Listen on Audius") : ""}
+              <a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a>${t.live ? "" : `<button class="btn gy sm" data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>`}${t.url ? U.creditOf(t) : ""}
             </div>
           </div>
         </div></div>`;
@@ -2689,8 +2869,8 @@ window.DOTBEAT_DATA = {
     title: (p) => U.getPl(p.id).title, nav: "library", live: ["track", "queue"],
     load: async (p) => {
       const mine = DB.S.myPlaylists.find((x) => x.id === p.id); if (!mine) return M.playlist(p.id);
-      const ids = await M.need(mine.tracks);
-      return M.all({ recs: ids.length ? M.mix(DB.tr[ids[0]].artist) : M.trending() });
+      const seed = (await M.need(mine.tracks)).find((id) => !DB.tr[id].yt);
+      return M.all({ recs: seed ? M.mix(DB.tr[seed].artist) : M.trending() });
     },
     render: (p, q, data) => {
       const pl = U.getPl(p.id), key = `playlist:${pl.id}`, mine = !!pl.tracks, on = DB.has("savedPlaylists", pl.id), ids = (mine ? pl.tracks : data).filter(M.ok), kind = pl.album ? "Album" : "Playlist";
@@ -2776,17 +2956,17 @@ window.DOTBEAT_DATA = {
   /* ---------- Song ---------- */
   DB.page("song/:id", {
     title: (p) => DB.tr[p.id].title, nav: "", live: ["track"],
-    load: async (p) => { if (!(await M.track(p.id))) return null; const a = DB.tr[p.id].artist; return M.all({ more: M.top(a), mix: M.mix(a) }); },
+    load: async (p) => { if (!(await M.track(p.id))) return null; const a = DB.tr[p.id].artist; if (DB.tr[p.id].yt) return { more: [], mix: [] }; return M.all({ more: M.top(a), mix: M.mix(a) }); },
     render: (p, q, { more, mix }) => {
       const t = DB.tr[p.id], a = DB.ar[t.artist], on = U.isCur(t.id) && DB.player.playing;
-      const facts = [["Released", DB.date(t.date)], ["Genre", esc(t.genre)], ["Mood", esc(t.mood)], ["Length", DB.fmt(t.dur)], ["Plays on Audius", DB.num(t.plays)]].filter(([, v]) => v);
-      return U.wrap(`<div class="ph bleed" style="--ph1:${t.c1}">${DB.art(t)}<div><div class="eyebrow">Song</div><h1>${esc(t.title)}</h1><div class="meta">${DB.art(a, "", true)}<a href="#/artist/${a.id}" class="b">${esc(a.name)}</a> · ${DB.fmt(t.dur)}</div></div></div>
-        <div class="actions"><button class="big ${on ? "is-playing" : ""}" data-act="${U.isCur(t.id) ? "toggle" : "play"}" data-id="${t.id}" data-list="artist:${a.id}" aria-label="${on ? "Pause" : "Play"} ${esc(t.title)}" data-magnet>${ic(on ? "pause" : "play", 24, 1)}</button>${DB.heart(t.id)}
+      const facts = [["Released", DB.date(t.date)], ["Genre", esc(t.genre)], ["Mood", esc(t.mood)], ["Length", DB.fmt(t.dur)], [t.yt ? "Views on YouTube" : "Plays on Audius", DB.num(t.plays)]].filter(([, v]) => v);
+      return U.wrap(`<div class="ph bleed" style="--ph1:${t.c1}">${DB.art(t)}<div><div class="eyebrow">Song</div><h1>${esc(t.title)}</h1><div class="meta">${DB.art(a, "", true)}<a ${DB.toArtist(a)} class="b">${esc(a.name)}</a> · ${DB.fmt(t.dur)}</div></div></div>
+        <div class="actions"><button class="big ${on ? "is-playing" : ""}" data-act="${U.isCur(t.id) ? "toggle" : "play"}" data-id="${t.id}" data-list="${t.yt ? "ids:" + t.id : "artist:" + a.id}" aria-label="${on ? "Pause" : "Play"} ${esc(t.title)}" data-magnet>${ic(on ? "pause" : "play", 24, 1)}</button>${DB.heart(t.id)}
           <button class="ico" data-act="add-to-playlist" data-id="${t.id}" aria-label="Add to playlist" data-tip="Add to playlist">${ic("plus", 18)}</button><button class="ico" data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}" aria-label="Share" data-tip="Share">${ic("share", 18)}</button><button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options">${ic("more", 18)}</button></div>
-        <div class="two"><div class="box"><h3 style="margin-bottom:10px">About this song</h3>${t.desc ? `<p class="about-text" style="margin-bottom:12px">${esc(t.desc)}</p>` : ""}${U.credit(t.url)}</div>
+        <div class="two"><div class="box"><h3 style="margin-bottom:10px">About this song</h3>${t.desc ? `<p class="about-text" style="margin-bottom:12px">${esc(t.desc)}</p>` : ""}${U.creditOf(t)}</div>
           <div class="box">${facts.map(([k, v]) => `<div class="setrow"><span class="mist">${k}</span><b>${v}</b></div>`).join("")}</div></div>
         ${more.length > 1 ? U.shead(`More by ${esc(a.name)}`, `#/artist/${a.id}?tab=music`) + U.tiles("track", more.filter((x) => x !== t.id), 5, { list: "artist:" + a.id }) : ""}
-        ${U.shead("Similar songs", `#/radio?seed=${a.id}`)}${U.tiles("track", mix.filter((x) => DB.tr[x].artist !== a.id), 5, { list: "mix:" + a.id })}`, { crumbs: [[a.name, `#/artist/${a.id}`], [t.title]] });
+        ${t.yt ? "" : U.shead("Similar songs", `#/radio?seed=${a.id}`) + U.tiles("track", mix.filter((x) => DB.tr[x].artist !== a.id), 5, { list: "mix:" + a.id })}`, { crumbs: [t.yt ? ["Search", "#/search"] : [a.name, `#/artist/${a.id}`], [t.title]] });
     }
   });
 })();
@@ -3056,7 +3236,7 @@ window.DOTBEAT_DATA = {
         `${U.ambient("mesh particles")}<span class="tag" style="width:fit-content">${ic("spark", 14)} YOUR 2026 IN MUSIC</span><h1 class="bignum" style="margin:20px 0" data-reveal-self>Rewind<br>2026</h1><p style="font-size:20px;color:#ffffffc0">${name}, here's what you've been playing on this device.</p>`,
         `<p style="font-size:22px">You played</p><div class="bignum" data-count="${DB.num(total)}">0</div><p style="font-size:22px">song${total === 1 ? "" : "s"}, ${plays.length} of them different.</p>`,
         `<p style="font-size:22px;margin-bottom:16px">Your top songs</p><div data-reveal>${topT.map((t, i) => `<a class="rw-top" href="#/song/${t.id}"><span class="n">${i + 1}</span>${DB.tArt(t.id)}<div><div>${esc(t.title)}</div><div style="font-size:15px;opacity:.7;font-weight:500">${esc(DB.ar[t.artist].name)}</div></div></a>`).join("")}</div><div><button class="btn w" style="margin-top:20px" data-act="play" data-id="${topT[0].id}" data-list="ids:${topT.map((t) => t.id).join(",")}">${ic("play", 16, 1)}Play your top songs</button></div>`,
-        `<p style="font-size:22px;margin-bottom:16px">Your top artists</p><div data-reveal>${topA.map((a, i) => `<a class="rw-top" href="#/artist/${a.id}"><span class="n">${i + 1}</span>${DB.art(a)}<div>${esc(a.name)}</div></a>`).join("")}</div>`,
+        `<p style="font-size:22px;margin-bottom:16px">Your top artists</p><div data-reveal>${topA.map((a, i) => `<a class="rw-top" ${DB.toArtist(a)}><span class="n">${i + 1}</span>${DB.art(a)}<div>${esc(a.name)}</div></a>`).join("")}</div>`,
         `<p style="font-size:22px;margin-bottom:16px">Your sound</p><div style="max-width:620px">${genres.map(([g, c], i) => { const v = Math.round((c / all) * 100); return `<div class="gb" style="font-size:16px"><span>${esc(g)}</span><u style="background:#ffffff20"><i style="width:${v}%;background:${cols[i]}"></i></u><b>${v}%</b></div>`; }).join("")}</div>`,
         `<div class="share-card" data-reveal-self><div class="row jb"><b>DotBeat</b><span>2026</span></div><div><div class="bignum" style="font-size:54px">${DB.short(total)}</div><div>song${total === 1 ? "" : "s"} played</div></div><div style="text-align:left"><div class="sm" style="opacity:.7">Top artist</div><b>${esc(topA[0].name)}</b><div class="sm" style="opacity:.7;margin-top:8px">Top song</div><b>${esc(topT[0].title)}</b></div></div><div class="row gap wrap" style="margin-top:24px;justify-content:center">${share}</div>`
       ];
@@ -3066,7 +3246,7 @@ window.DOTBEAT_DATA = {
     after: (v) => {
       if (!DB.$(".rw-wrap", v)) return;
       DB.particles(DB.$("[data-particles]", v));
-      DB.$$(".rw-top .art", v).forEach((s) => (s.style.borderRadius = s.closest("a").href.includes("artist") ? "50%" : "12px"));
+      DB.$$(".rw-top .art", v).forEach((s) => (s.style.borderRadius = /artist|channel/.test(s.closest("a").href) ? "50%" : "12px"));
       const main = DB.$("#main"), dots = DB.$$(".rw-nav a", v);
       const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const i = +e.target.id.slice(2); dots.forEach((d, k) => d.classList.toggle("on", k <= i)); if (i === dots.length - 1) DB.confetti(); } }), { root: main && main.offsetParent ? main : null, threshold: 0.6 });
       DB.$$(".rw-slide", v).forEach((s) => io.observe(s));
@@ -3100,15 +3280,15 @@ window.DOTBEAT_DATA = {
     render: () => pub(`<div class="hero reactive" style="min-height:260px">${U.ambient("aurora")}<span class="tag">${ic("spark", 14)} OUR FIRST PROJECT</span><h2>Music for every moment.</h2><p style="color:#ffffffcc;max-width:520px">DotBeat is a music streaming platform for listening, discovering and sharing music together.</p><img src="data:image/png;base64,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" alt="" style="position:absolute;right:50px;top:50%;width:150px;margin-top:-75px"></div>
       <div class="stats" data-reveal><div class="kpi"><b>Real</b><span class="mist sm">songs from independent artists</span></div><div class="kpi"><b>Live</b><span class="mist sm">radio from around the world</span></div><div class="kpi"><b>Free</b><span class="mist sm">for everyone</span></div><div class="kpi"><b>24h</b><span class="mist sm">chats that disappear</span></div></div>
       <div class="prose"><h2>What we're building</h2><p>A home for music that feels alive: independent artists, live radio, chat with friends and a yearly Rewind.</p>
-      <h2>Where the music comes from</h2><p>Songs, artists and playlists come from <a class="see" href="https://audius.co" target="_blank" rel="noopener">Audius</a>. Radio stations come from <a class="see" href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. All rights stay with the artists and stations.</p>
+      <h2>Where the music comes from</h2><p>Songs, artists and playlists come from <a class="see" href="https://audius.co" target="_blank" rel="noopener">Audius</a>. You can also search <a class="see" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>, and its videos play in YouTube's own player. Radio stations come from <a class="see" href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. All rights stay with the artists and stations.</p>
       <h2>The team</h2><p>Frontend & UI, Backend, Database and Architecture teams working together.</p>
       <h2>Accessibility</h2><p>Every animation in DotBeat can be reduced or turned off in <a class="see" href="${DB.S.session ? "#/settings/motion" : "#/login"}">Motion & accessibility</a>. We respect your device's reduced-motion setting by default.</p>
       <p class="mist sm" style="margin-top:20px">Version 1.0 · <a class="see" href="#/terms">Terms</a> · <a class="see" href="#/privacy">Privacy</a> · <a class="see" href="#/help">Help</a></p></div>`, [["About"]])
   }));
 
   const legal = (title, sections) => pub(`<h1>${title}</h1><p class="mist">Last updated December 26, 2026</p><div class="prose">${sections.map(([h, t]) => `<h2>${h}</h2><p>${t}</p>`).join("")}<p style="margin-top:24px"><a class="see" href="#/help">Questions? Contact support</a></p></div>`, [[title]]);
-  DB.page("terms", pubDef({ title: "Terms of use", render: () => legal("Terms of use", [["1. Using DotBeat", "You must be at least 13 years old to use DotBeat. Keep your login details safe; you're responsible for activity on your account."], ["2. Your content", "Playlists, comments and messages you create remain yours. You give DotBeat permission to display them as needed to run the service."], ["3. Acceptable use", "Don't copy, redistribute or circumvent protections on music. Be respectful in rooms, comments and messages."], ["4. Music", "Songs are provided by Audius and radio by the stations themselves. DotBeat doesn't store them, and they can disappear if the artist or station removes them. By playing songs you also accept the <a class=\"see\" href=\"https://audius.co/documents/ApiTerms.pdf\" target=\"_blank\" rel=\"noopener\">Audius API terms</a>. If something was uploaded without permission, use Report in the ⋯ menu."], ["5. Changes", "We'll let you know before making material changes to these terms."]]) }));
-  DB.page("privacy", pubDef({ title: "Privacy policy", render: () => legal("Privacy policy", [["What we collect", "Account details, what you play, like and follow, and basic device information to make playback work."], ["Finding you", "People who are logged in can find you by your name or handle and see your name, handle, city and bio. They never see your email."], ["Messages", "Only you and the person you're chatting with can open a chat. Messages disappear after 24 hours and are then deleted."], ["Music services", "Songs come straight from Audius and radio from Radio Browser and the stations, so they can see your internet address and what you play or search for, but not who you are on DotBeat. See the <a class=\"see\" href=\"https://audius.co/documents/PrivacyPolicy.pdf\" target=\"_blank\" rel=\"noopener\">Audius privacy policy</a>."], ["How we use it", "To run DotBeat, personalise recommendations like For You and Rewind, and keep the service safe."], ["Your controls", "Use a private session, hide your activity, or make playlists private in Settings → Privacy. You can download or delete your data at any time."], ["Sharing", "We never sell your personal data. Artists see aggregated, anonymous listener insights only."], ["Contact", "Reach our privacy team through Help & support."]]) }));
+  DB.page("terms", pubDef({ title: "Terms of use", render: () => legal("Terms of use", [["1. Using DotBeat", "You must be at least 13 years old to use DotBeat. Keep your login details safe; you're responsible for activity on your account."], ["2. Your content", "Playlists, comments and messages you create remain yours. You give DotBeat permission to display them as needed to run the service."], ["3. Acceptable use", "Don't copy, redistribute or circumvent protections on music. Be respectful in rooms, comments and messages."], ["4. Music", "Songs are provided by Audius and radio by the stations themselves. DotBeat doesn't store them, and they can disappear if the artist or station removes them. By playing songs you also accept the <a class=\"see\" href=\"https://audius.co/documents/ApiTerms.pdf\" target=\"_blank\" rel=\"noopener\">Audius API terms</a>. Videos are played with YouTube's service: by playing or searching them you accept the <a class=\"see\" href=\"https://www.youtube.com/t/terms\" target=\"_blank\" rel=\"noopener\">YouTube Terms of Service</a>. If something was uploaded without permission, use Report in the ⋯ menu."], ["5. Changes", "We'll let you know before making material changes to these terms."]]) }));
+  DB.page("privacy", pubDef({ title: "Privacy policy", render: () => legal("Privacy policy", [["What we collect", "Account details, what you play, like and follow, and basic device information to make playback work."], ["Finding you", "People who are logged in can find you by your name or handle and see your name, handle, city and bio. They never see your email."], ["Messages", "Only you and the person you're chatting with can open a chat. Messages disappear after 24 hours and are then deleted."], ["Music services", "Songs come straight from Audius and radio from Radio Browser and the stations, so they can see your internet address and what you play or search for, but not who you are on DotBeat. See the <a class=\"see\" href=\"https://audius.co/documents/PrivacyPolicy.pdf\" target=\"_blank\" rel=\"noopener\">Audius privacy policy</a>."], ["YouTube", "DotBeat uses YouTube API Services to search for and play videos. Your search goes through our server, so YouTube doesn't see who asked. When you play a video, YouTube's player runs on the page: it can see your internet address and what you watch, may use cookies and may show ads, as described in the <a class=\"see\" href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener\">Google Privacy Policy</a>. We save only the ids of videos you like or play, on your device."], ["How we use it", "To run DotBeat, personalise recommendations like For You and Rewind, and keep the service safe."], ["Your controls", "Use a private session, hide your activity, or make playlists private in Settings → Privacy. You can download or delete your data at any time."], ["Sharing", "We never sell your personal data. Artists see aggregated, anonymous listener insights only."], ["Contact", "Reach our privacy team through Help & support."]]) }));
 
   DB.page("offline", pubDef({
     title: "Offline",

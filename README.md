@@ -56,6 +56,7 @@ js/
   core.js                 icons, generative artwork, state (localStorage), toast/modal helpers
   api.js                  calls to the API, who is signed in
   music.js                songs, artists, playlists (Audius) and radio stations (Radio Browser)
+  video.js                YouTube's player in the video box (its rules are at the top of the file)
   player.js               queue, real audio, beat signal for visualizers
   motion.js               motion engine: presets, transitions, ripples, confetti, reveals…
   shell.js                sidebar / rail, top bar, right panel, player bar, mobile chrome
@@ -89,6 +90,10 @@ persist in `localStorage` (`dotbeat.state.v3`, one library per account). Setting
 * **API key**: add the free Audius **API Key** (https://api.audius.co/plans) in Vercel under Settings → Environment
   Variables as `AUDIUS_API_KEY`, then redeploy. The build puts it in the public site, where it is meant to be
   visible. Never use the Bearer Token. Local copies run without a key.
+* **YouTube**: people press "Search YouTube" on the search page. `server/src/youtube.ts` asks Google, and `js/video.js`
+  plays the result. Add a Google API key for *YouTube Data API v3* as `YOUTUBE_API_KEY` in Vercel. Unlike the Audius key
+  it stays on the server. Google allows about 100 searches a day for the whole site, so never search while people type.
+  The video has to stay visible while it plays and stops when the page is hidden. Those are YouTube's rules.
 * **Don't store Audius content.** Their [API terms](https://audius.co/documents/ApiTerms.pdf) only allow keeping it for
   the current visit, so we save ids only, and there are no downloads.
 * Paid, fans-only and deleted songs are left out, and so are files named after known download sites (`RIPPED`).

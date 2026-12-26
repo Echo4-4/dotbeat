@@ -47,8 +47,8 @@
     title: (p) => U.getPl(p.id).title, nav: "library", live: ["track", "queue"],
     load: async (p) => {
       const mine = DB.S.myPlaylists.find((x) => x.id === p.id); if (!mine) return M.playlist(p.id);
-      const ids = await M.need(mine.tracks);
-      return M.all({ recs: ids.length ? M.mix(DB.tr[ids[0]].artist) : M.trending() });
+      const seed = (await M.need(mine.tracks)).find((id) => !DB.tr[id].yt);
+      return M.all({ recs: seed ? M.mix(DB.tr[seed].artist) : M.trending() });
     },
     render: (p, q, data) => {
       const pl = U.getPl(p.id), key = `playlist:${pl.id}`, mine = !!pl.tracks, on = DB.has("savedPlaylists", pl.id), ids = (mine ? pl.tracks : data).filter(M.ok), kind = pl.album ? "Album" : "Playlist";

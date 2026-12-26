@@ -42,8 +42,9 @@ window.DOTBEAT_DATA = {
   ],
 
   "faqs": [
-    ["Where does the music come from?","Songs come from Audius, where independent artists share their music for free. Live radio comes from Radio Browser, a public list of radio stations. DotBeat doesn't store any songs."],
-    ["Why can't I find a famous song?","Big stars' official songs need paid licences from record labels, so they usually aren't on Audius. You'll find independent artists, remixes and covers."],
+    ["Where does the music come from?","Songs come from Audius, where independent artists share their music for free. Live radio comes from Radio Browser, a public list of radio stations. You can also search YouTube, and its videos play in YouTube's own player. DotBeat doesn't store any songs."],
+    ["Why can't I find a famous song?","Big stars' official songs need paid licences from record labels, so they usually aren't on Audius. Search for the song and choose YouTube at the top of the results."],
+    ["Why does a YouTube song stop when I leave the page or lock my phone?","YouTube only lets other sites play its videos while they're visible. Songs from Audius and live radio keep playing."],
     ["Can I download songs?","No. The rules of our music source don't allow saved copies, so you need an internet connection to listen."],
     ["How do I hide or report a song?","Tap ⋯ next to the song, then Hide this song or Report. Hidden songs can be shown again in Settings → Data & storage."],
     ["How long do chat messages last?","24 hours. After that a message disappears for both people and is deleted."],

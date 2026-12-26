@@ -56,26 +56,36 @@
   /* ---------- Search results ---------- */
   DB.page("search", {
     title: (p, q) => (q.q ? `Search: ${q.q}` : "Search"), nav: "explore", tab: "explore", live: ["track"],
-    load: (p, q) => ((q.q || "").trim() ? M.search(q.q.trim()) : { tracks: [], artists: [], albums: [], playlists: [] }),
+    load: async (p, q) => {
+      const term = (q.q || "").trim(), nothing = { tracks: [], artists: [], albums: [], playlists: [] };
+      if (!term) return nothing;
+      if (q.type !== "youtube") return M.search(term);
+      const [r, v] = await Promise.allSettled([M.search(term), M.videos(term)]);
+      return { ...(r.value || nothing), videos: v.value || [], problem: v.reason };
+    },
     render: (p, q, r) => {
       const term = (q.q || "").trim(), t = term.toLowerCase(), type = q.type || "all";
       if (!term) return U.wrap(`<h1>Search</h1><p class="mist">Find songs, artists, playlists and people.</p>${U.shead("Browse all", "#/explore")}${genreTiles()}`, { msearch: true, q: term });
       const tracks = r.tracks.filter(M.ok), { artists, albums } = r, mine = DB.S.myPlaylists.filter((x) => x.title.toLowerCase().includes(t));
       const lists = [...mine, ...r.playlists.map((id) => DB.pl[id])], genres = DB.D.genres.filter((g) => g.name.toLowerCase().includes(t));
       const total = tracks.length + artists.length + albums.length + lists.length + genres.length;
-      const types = [["all", "All"], ["songs", `Songs (${tracks.length})`], ["artists", `Artists (${artists.length})`], ["albums", `Albums (${albums.length})`], ["playlists", `Playlists (${lists.length})`], ["people", "People"]];
+      const types = [["all", "All"], ...(DB.hasServer ? [["youtube", "YouTube"]] : []), ["songs", `Songs (${tracks.length})`], ["artists", `Artists (${artists.length})`], ["albums", `Albums (${albums.length})`], ["playlists", `Playlists (${lists.length})`], ["people", "People"]];
       const qs = (ty) => `#/search?q=${encodeURIComponent(term)}${ty === "all" ? "" : "&type=" + ty}`, all = `ids:${tracks.join(",")}`;
       /* an artist only comes first when that's clearly who they typed */
       const star = artists.find((id) => DB.ar[id].name.toLowerCase() === t), top = star ? DB.ar[star] : DB.tr[tracks[0]];
       const peopleBox = DB.S.user && t.length > 1 ? `<div data-people="${esc(term)}"></div>` : "";
+      const onYouTube = DB.hasServer ? `<a class="btn o" href="${qs("youtube")}">${ic("play", 16)}Search YouTube</a>` : "";
       let body = "";
-      if (type === "people") body = peopleBox || U.empty("users", "Find people", DB.S.user ? "Type at least 2 letters." : "Log in to find other people.");
-      else if (!total) body = U.empty("search", `No results for “${esc(term)}”`, "Check the spelling, or try a different word. Songs by big stars usually aren't available here.", `<div class="row gap"><a class="btn" href="#/explore">Browse genres</a><a class="btn o" href="#/people">Search people</a></div>`) + peopleBox;
+      if (type === "youtube") body = r.problem ? U.empty("info", "YouTube search didn't work", esc(r.problem.message), `<a class="btn o" href="https://www.youtube.com/results?search_query=${encodeURIComponent(term)}" target="_blank" rel="noopener">${ic("ext", 16)}Look on YouTube</a>`)
+        : r.videos.some(M.ok) ? `${U.videos(r.videos.filter(M.ok))}<p class="mist sm" style="margin-top:24px">Videos from <a class="see" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>. They pause when you leave this page, because YouTube doesn't allow playing in the background.</p>`
+        : U.empty("search", `Nothing on YouTube for “${esc(term)}”`, "Check the spelling, or try a different word.");
+      else if (type === "people") body = peopleBox || U.empty("users", "Find people", DB.S.user ? "Type at least 2 letters." : "Log in to find other people.");
+      else if (!total) body = U.empty("search", `No results for “${esc(term)}”`, "Check the spelling, or try a different word." + (DB.hasServer ? " Big stars are usually only on YouTube." : ""), `<div class="row gap wrap" style="justify-content:center">${onYouTube}<a class="btn o" href="#/explore">Browse genres</a><a class="btn o" href="#/people">Search people</a></div>`) + peopleBox;
       else if (type === "songs") body = tracks.length ? U.tlist(tracks, all) : none;
       else if (type === "artists") body = artists.length ? U.tiles("artist", artists) : none;
       else if (type === "albums") body = albums.length ? U.tiles("album", albums) : none;
       else if (type === "playlists") body = lists.length ? U.cards(lists.map((x) => U.tile("playlist", x)), { all: true }) : none;
-      else body = `<div class="two">
+      else body = `${onYouTube ? `<div class="box row jb gap wrap" style="margin-bottom:20px"><span>Looking for a famous song? Big stars are usually only on YouTube.</span>${onYouTube}</div>` : ""}<div class="two">
           <div>${top ? `<h2 style="margin-bottom:12px">Top result</h2><a class="top1" href="#/${star ? "artist" : "song"}/${top.id}" data-zoom><div class="bgart">${DB.art(top)}</div>
             <h1>${esc(top.name || top.title)}</h1><span class="chip" style="width:fit-content;margin-top:8px">${star ? "Artist" : "Song · " + esc(DB.ar[top.artist].name)}</span></a>` : ""}</div>
           <div>${tracks.length ? `<div class="shead" style="margin-top:4px"><h2>Songs</h2><a class="see" href="${qs("songs")}">See all</a></div>${U.rows(tracks, all, { max: 5 })}` : ""}</div></div>
@@ -142,7 +152,7 @@
     title: "For You", nav: "explore", live: ["track"],
     load: async () => {
       const known = await M.need([...DB.S.history.slice(0, 30), ...DB.S.liked.slice(0, 30)]).catch(() => []), n = {};
-      for (const id of known) { const a = DB.tr[id].artist; n[a] = (n[a] || 0) + (DB.S.plays[id] || 1); }
+      for (const id of known.filter((x) => !DB.tr[x].yt)) { const a = DB.tr[id].artist; n[a] = (n[a] || 0) + (DB.S.plays[id] || 1); }
       for (const a of DB.S.followArtists.slice(0, 10)) n[a] = (n[a] || 0) + 5;
       const seeds = await M.needArtists(Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 3)).catch(() => []);
       const { gems, mixes } = await M.all({ gems: M.gems(), mixes: Promise.all(seeds.map((a) => M.mix(a).catch(() => []))) });

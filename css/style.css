@@ -508,3 +508,24 @@ html.buffering .pp{animation:buffer 1s ease-in-out infinite alternate}@keyframes
   .nowp .np-more .credit{padding:0}
   .nowp .np-more svg{width:calc(15*var(--u));height:calc(15*var(--u))}
 }
+
+/* YouTube. The video box must stay at least 200 x 200 with nothing on top of it (see js/video.js). */
+#ytv{position:fixed;z-index:24;right:20px;bottom:calc(var(--player) + 16px);width:356px;border-radius:16px;overflow:hidden;background:var(--sf);border:1px solid var(--ln2);box-shadow:var(--shadow)}
+#ytv[hidden]{display:none}
+#ytv .frame{height:200px;background:#000}#ytv iframe{display:block;width:100%;height:100%;border:0}
+#ytv header{display:flex;align-items:center;gap:4px;height:40px;padding:0 4px 0 14px}#ytv header .f{flex:1;min-width:0}.vb{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--mist);flex:none}.vb:hover{background:var(--sf3);color:var(--tx)}
+#ytv.up{bottom:auto;top:76px}
+#ytv.stage{right:auto;bottom:auto;border:0;border-radius:18px;box-shadow:none;background:#000}#ytv.stage header{display:none}#ytv.stage .frame{height:100%}
+.vdock #view{padding-bottom:264px}
+.vslot{width:100%;aspect-ratio:16/9;min-height:200px;border-radius:18px;background:#000;box-shadow:0 30px 70px #000a}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:24px 18px}.vt{min-width:0}
+.vimg{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-bottom:10px;background:var(--sf)}.vimg .art{width:100%;height:100%}.vt.on .vimg{outline:3px solid var(--red);outline-offset:2px}
+.vimg .len{position:absolute;right:8px;bottom:8px;padding:2px 6px;border-radius:6px;background:#000c;color:#fff;font-size:12px;font-weight:600}
+.vimg .vplay{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .2s}.vimg:is(:hover,:focus-visible) .vplay{opacity:1}
+.t2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.35}
+@media (min-width:1101px){.nowp.yt .grid-np{grid-template-columns:minmax(0,calc(690*var(--u))) minmax(0,1fr);gap:calc(40*var(--u))}.nowp.yt .np-meta h1{font-size:calc(32*var(--u))}}
+@media (min-width:761px) and (max-width:1100px){.nowp.yt .grid-np{grid-template-columns:minmax(0,1fr);max-width:640px}}
+@media (max-width:760px){#ytv:not(.stage){right:8px;bottom:calc(132px + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 16px))}#ytv.up{bottom:auto!important;top:64px}#ytv.stage{z-index:20}}
+/* 90 bars have to fit in narrow places too */
+.wavebar{min-width:0}.nowp.yt .wavebar{gap:2px}.nowp.yt .wavebar i{min-width:1px}
+@media (max-width:760px){.wavebar{gap:1.5px}.wavebar i{min-width:1px}#mini .f{flex:1;min-width:0}#mini .f>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}

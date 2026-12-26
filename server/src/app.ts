@@ -9,6 +9,7 @@ import { profile } from './profile';
 import { likes } from './likes';
 import { people } from './people';
 import { chats } from './chats';
+import { youtube } from './youtube';
 import { site } from './site';
 import { ApiError } from './errors';
 
@@ -31,16 +32,21 @@ const browseLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' } },
 });
-// Chat checks for new messages every few seconds, so it gets its own, higher limit. Sending has a lower one.
-const chatLimit = (limit: number) => rateLimit({
+const perVisitor = (limit: number) => rateLimit({
   windowMs: 15 * 60 * 1000, limit, standardHeaders: true, legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Wait a few minutes and try again.' } },
 });
-app.use('/api/v1/me/chats', chatLimit(1500));
-app.post('/api/v1/me/chats/:userId', chatLimit(150));
+// Chat checks for new messages every few seconds, so it gets its own, higher limit. Sending has a lower one.
+app.use('/api/v1/me/chats', perVisitor(1500));
+app.post('/api/v1/me/chats/:userId', perVisitor(150));
 app.use('/api/v1', chats); // before the limit on /me below, so polling doesn't use it up
-app.use('/api/v1/users', chatLimit(300));
+app.use('/api/v1/users', perVisitor(300));
 app.use('/api/v1', people);
+
+// The daily number of YouTube searches is shared by everyone, so one visitor can't use them all.
+app.use('/api/v1/youtube/search', perVisitor(20));
+app.use('/api/v1/youtube/videos', perVisitor(200));
+app.use('/api/v1', youtube);
 
 app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search', '/api/v1/me'], browseLimiter);
 app.use('/api/v1', catalogue);

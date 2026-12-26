@@ -83,7 +83,9 @@
   DB.crumbs = (list) => `<nav class="crumbs" aria-label="Breadcrumb">${list.map((c, i) => i < list.length - 1 ? `<a href="${c[1]}" style="--i:${i}">${esc(c[0])}</a>${ic("chevr", 14)}` : `<span style="--i:${i}" aria-current="page">${esc(c[0])}</span>`).join("")}</nav>`;
 
   /* the line under a song title */
-  DB.byline = (t, cls = "mist sm", style = "") => (t.live ? `<span class="${cls}" style="${style}">Live radio</span>` : `<a href="#/artist/${t.artist}" class="${cls}" style="${style}">${esc(DB.ar[t.artist].name)}</a>`);
+  DB.byline = (t, cls = "mist sm", style = "") => (t.live ? `<span class="${cls}" style="${style}">Live radio</span>` : `<a ${DB.toArtist(DB.ar[t.artist])} class="${cls}" style="${style}">${esc(DB.ar[t.artist].name)}</a>`);
+  /* an artist's page here, or the channel on YouTube */
+  DB.toArtist = (a) => (a.yt ? `href="${esc(a.url)}" target="_blank" rel="noopener"` : `href="#/artist/${a.id}"`);
   DB.home = (t) => (t.live ? "#/radio" : "#/song/" + t.id);
   DB.heartOf = (t) => (t.live ? "" : DB.heart(t.id));
   const note = () => DB.A("rings", "#7a1620", "#ff8a80");

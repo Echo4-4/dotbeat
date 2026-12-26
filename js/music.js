@@ -1,5 +1,6 @@
 /* Real music. Songs, artists and playlists come live from Audius (audius.co), radio stations from
-   Radio Browser (radio-browser.info). The browser talks to both directly.
+   Radio Browser (radio-browser.info). The browser talks to both directly. YouTube is searched through our own
+   server (server/src/youtube.ts), which holds the key; its songs have ids like "yt-<video id>".
    Audius's API terms only allow keeping its content for the current visit, so everything here lives
    in memory. What people like, follow or play is saved as ids and looked up again next time. */
 (function () {
@@ -82,7 +83,7 @@
   };
   const byPlays = (ids) => ids.slice().sort((a, b) => DB.tr[b].plays - DB.tr[a].plays);
   const byDate = (ids) => ids.slice().sort((a, b) => DB.tr[b].date.localeCompare(DB.tr[a].date));
-  M.artistsOf = (ids) => [...new Set(ids.map((id) => DB.tr[id].artist))];
+  M.artistsOf = (ids) => [...new Set(ids.map((id) => DB.tr[id].artist))].filter((id) => !DB.ar[id].yt); // YouTube channels have no page here
 
   /* several requests at once; one that fails leaves an empty list, but if all fail the page says why */
   M.all = async (o) => {
@@ -109,7 +110,31 @@
   M.search = (query) => load(audius("search/full", { query, limit: 30 }), (d) => ({
     tracks: tracks(d && d.tracks), artists: artists(d && d.users).filter((id) => DB.ar[id].songs), albums: lists(d && d.albums), playlists: lists(d && d.playlists)
   }));
-  M.track = (id) => (okId(id) ? load(audius("tracks/" + id), (d) => track(d)) : Promise.resolve(null));
+  /* ---------- YouTube ---------- */
+  const okVideo = (id) => /^yt-[\w-]{11}$/.test(id);
+  const video = (v) => {
+    const id = "yt-" + v.id, artist = "yt-" + v.channelId, image = https(v.image);
+    if (!okVideo(id) || !/^[\w-]+$/.test(v.channelId)) return null;
+    DB.ar[artist] = { id: artist, yt: true, name: v.channel, url: "https://www.youtube.com/channel/" + v.channelId, ...look(artist), art: "person" };
+    DB.tr[id] = { id, yt: true, title: v.title, artist, dur: v.seconds, bpm: 100, genre: "", mood: "", tags: "", desc: "", plays: v.views, date: v.publishedAt.slice(0, 10), url: "https://www.youtube.com/watch?v=" + v.id, ...look(id), img: image, small: image };
+    return id;
+  };
+  const videos = (path) => {
+    const had = memo.get(path); if (had && Date.now() - had.at < 18e5) return had.p;
+    const p = DB.call("GET", path).then((r) => each(r.items, video));
+    memo.set(path, { at: Date.now(), p }); p.catch(() => memo.delete(path));
+    return p;
+  };
+  /* Everyone shares about 100 searches a day: only call this when someone asks for YouTube, never while typing. */
+  M.videos = (q) => videos("youtube/search?q=" + encodeURIComponent(q.trim().replace(/\s+/g, " ").toLowerCase()));
+  const needVideos = async (ids) => {
+    const miss = [...new Set(ids)].filter((id) => okVideo(id) && !DB.tr[id]).map((id) => id.slice(3)).sort(), jobs = [];
+    for (let i = 0; i < miss.length; i += 50) jobs.push(videos("youtube/videos?ids=" + miss.slice(i, i + 50)));
+    await Promise.all(jobs);
+    return ids.filter((id) => DB.tr[id]);
+  };
+
+  M.track = (id) => (okVideo(id) ? needVideos([id]).then((r) => r[0] || null) : okId(id) ? load(audius("tracks/" + id), (d) => track(d)) : Promise.resolve(null));
   M.top = (id) => load(audius(`users/${id}/tracks`, { sort: "plays", limit: 50 }), tracks).then(byPlays);
   M.artist = async (id) => {
     if (!okId(id) || !(await load(audius("users/" + id), (d) => artist(d)))) return null;
@@ -125,6 +150,7 @@
   };
   /* endless-style mix: this artist and artists their listeners also play */
   M.mix = async (id) => {
+    if (!okId(id)) return [];
     const rel = await load(audius(`users/${id}/related`, { limit: 10 }), artists).catch(() => []);
     const tops = (await Promise.allSettled([id, ...rel.slice(0, 6)].map(M.top))).map((r) => (r.status === "fulfilled" ? curated(r.value, 5) : [])), out = [];
     for (let i = 0; i < 5; i++) for (const t of tops) if (t[i]) out.push(t[i]);
@@ -137,7 +163,10 @@
     await Promise.all(jobs);
     return ids.filter((id) => box[id]);
   };
-  M.need = need("tracks", DB.tr, tracks); M.needArtists = need("users", DB.ar, artists); M.needLists = need("playlists", DB.pl, lists);
+  const needSongs = need("tracks", DB.tr, tracks);
+  /* saved songs from both places; YouTube being away doesn't hide the others */
+  M.need = async (ids) => { await Promise.all([needSongs(ids), needVideos(ids).catch((e) => console.warn("YouTube:", e.message))]); return ids.filter((id) => DB.tr[id]); };
+  M.needArtists = need("users", DB.ar, artists); M.needLists = need("playlists", DB.pl, lists);
 
   /* ---------- Live radio ---------- */
   const station = (s) => {
@@ -174,6 +203,6 @@
   };
   M.listTitle = (key) => {
     const i = key.indexOf(":"), kind = key.slice(0, i), id = key.slice(i + 1), pl = DB.pl[id] || DB.S.myPlaylists.find((p) => p.id === id);
-    return { playlist: pl && pl.title, artist: DB.ar[id] && DB.ar[id].name, mix: DB.ar[id] && DB.ar[id].name + " Radio", genre: DB.gn[id] && DB.gn[id].name, charts: "Trending", liked: "Liked Songs", history: "Recently played", new: "New releases", gems: "Hidden gems" }[kind] || "Your selection";
+    return { playlist: pl && pl.title, artist: DB.ar[id] && DB.ar[id].name, mix: DB.ar[id] && DB.ar[id].name + " Radio", genre: DB.gn[id] && DB.gn[id].name, charts: "Trending", liked: "Liked Songs", history: "Recently played", new: "New releases", gems: "Hidden gems", ids: id.startsWith("yt-") && "YouTube" }[kind] || "Your selection";
   };
 })();

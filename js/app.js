@@ -135,6 +135,7 @@
     if (el.dataset.shuffle) DB.toast("Shuffling " + esc(L.ctx.title));
   };
   A["play-station"] = (el) => { if (DB.ui.isCur(el.dataset.id)) return P().toggle(); P().play(el.dataset.id, DB.$$("[data-act='play-station']").map((b) => b.dataset.id), { key: "radio:", title: "Live radio" }); };
+  A["close-video"] = () => P().stop();
   A.reload = () => DB.render({ force: true, silent: true });
   A.toggle = () => P().toggle();
   A.next = () => P().next();
@@ -239,9 +240,9 @@
       <button data-act="play-next" data-id="${t.id}">${ic("q", 17)}Play next</button>
       <button data-act="queue-add" data-id="${t.id}">${ic("plus", 17)}Add to queue</button>
       <button data-act="add-to-playlist" data-id="${t.id}">${ic("lib", 17)}Add to playlist</button>
-      <a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Similar songs</a>
+      ${t.yt ? "" : `<a href="#/radio?seed=${ar.id}" data-act="close-modal">${ic("radio", 17)}Similar songs</a>`}
       <a href="#/song/${t.id}" data-act="close-modal">${ic("note", 17)}About this song</a>
-      <a href="#/artist/${ar.id}" data-act="close-modal">${ic("user", 17)}Go to artist</a>
+      <a ${DB.toArtist(ar)} data-act="close-modal">${ic("user", 17)}${t.yt ? "Channel on YouTube" : "Go to artist"}</a>
       <button data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 17)}Share</button>
       <button data-act="hide-song" data-id="${t.id}">${ic("eyeoff", 17)}Hide this song</button>
       <button data-act="report-song" data-id="${t.id}">${ic("info", 17)}Report</button></div>`, "bottom");
@@ -256,10 +257,10 @@
   };
   A["hide-song"] = (el) => { hide(el.dataset.id); DB.toast("You won't see this song again", "#/settings/data", "Undo"); };
   A["unhide"] = () => { DB.S.hidden = []; DB.save(); DB.render({ keepScroll: true, silent: true }); DB.toast("Hidden songs are back"); };
-  /* DotBeat only plays the song; Audius holds the file, so only they can take it down. */
+  /* DotBeat only plays the song; Audius or YouTube holds the file, so only they can take it down. */
   A["report-song"] = (el) => {
-    const t = DB.tr[el.dataset.id]; hide(t.id);
-    DB.modal(`<h2>Report “${esc(t.title)}”</h2><p class="mist">We've hidden it for you. The song itself is kept by Audius, so to have it removed for everyone, for example because it was uploaded without permission, tell them about it.</p><div class="row gap wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">${ic("ext", 16)}Open it on Audius</a></div>`);
+    const t = DB.tr[el.dataset.id], site = t.yt ? "YouTube" : "Audius"; hide(t.id);
+    DB.modal(`<h2>Report “${esc(t.title)}”</h2><p class="mist">We've hidden it for you. The song itself is kept by ${site}, so to have it removed for everyone, for example because it was uploaded without permission, tell them about it.</p><div class="row gap wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">${ic("ext", 16)}Open it on ${site}</a></div>`);
   };
   A["play-next"] = (el) => { P().playNext(el.dataset.id); DB.closeModal(); DB.toast(`<b>${esc(DB.tr[el.dataset.id].title)}</b> will play next`, "#/queue", "Queue"); };
   A["queue-add"] = (el) => { P().addToQueue(el.dataset.id); DB.closeModal(); DB.toast("Added to queue", "#/queue", "Queue"); };

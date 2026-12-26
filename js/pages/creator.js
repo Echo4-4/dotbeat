@@ -29,17 +29,17 @@
   /* ---------- Song ---------- */
   DB.page("song/:id", {
     title: (p) => DB.tr[p.id].title, nav: "", live: ["track"],
-    load: async (p) => { if (!(await M.track(p.id))) return null; const a = DB.tr[p.id].artist; return M.all({ more: M.top(a), mix: M.mix(a) }); },
+    load: async (p) => { if (!(await M.track(p.id))) return null; const a = DB.tr[p.id].artist; if (DB.tr[p.id].yt) return { more: [], mix: [] }; return M.all({ more: M.top(a), mix: M.mix(a) }); },
     render: (p, q, { more, mix }) => {
       const t = DB.tr[p.id], a = DB.ar[t.artist], on = U.isCur(t.id) && DB.player.playing;
-      const facts = [["Released", DB.date(t.date)], ["Genre", esc(t.genre)], ["Mood", esc(t.mood)], ["Length", DB.fmt(t.dur)], ["Plays on Audius", DB.num(t.plays)]].filter(([, v]) => v);
-      return U.wrap(`<div class="ph bleed" style="--ph1:${t.c1}">${DB.art(t)}<div><div class="eyebrow">Song</div><h1>${esc(t.title)}</h1><div class="meta">${DB.art(a, "", true)}<a href="#/artist/${a.id}" class="b">${esc(a.name)}</a> · ${DB.fmt(t.dur)}</div></div></div>
-        <div class="actions"><button class="big ${on ? "is-playing" : ""}" data-act="${U.isCur(t.id) ? "toggle" : "play"}" data-id="${t.id}" data-list="artist:${a.id}" aria-label="${on ? "Pause" : "Play"} ${esc(t.title)}" data-magnet>${ic(on ? "pause" : "play", 24, 1)}</button>${DB.heart(t.id)}
+      const facts = [["Released", DB.date(t.date)], ["Genre", esc(t.genre)], ["Mood", esc(t.mood)], ["Length", DB.fmt(t.dur)], [t.yt ? "Views on YouTube" : "Plays on Audius", DB.num(t.plays)]].filter(([, v]) => v);
+      return U.wrap(`<div class="ph bleed" style="--ph1:${t.c1}">${DB.art(t)}<div><div class="eyebrow">Song</div><h1>${esc(t.title)}</h1><div class="meta">${DB.art(a, "", true)}<a ${DB.toArtist(a)} class="b">${esc(a.name)}</a> · ${DB.fmt(t.dur)}</div></div></div>
+        <div class="actions"><button class="big ${on ? "is-playing" : ""}" data-act="${U.isCur(t.id) ? "toggle" : "play"}" data-id="${t.id}" data-list="${t.yt ? "ids:" + t.id : "artist:" + a.id}" aria-label="${on ? "Pause" : "Play"} ${esc(t.title)}" data-magnet>${ic(on ? "pause" : "play", 24, 1)}</button>${DB.heart(t.id)}
           <button class="ico" data-act="add-to-playlist" data-id="${t.id}" aria-label="Add to playlist" data-tip="Add to playlist">${ic("plus", 18)}</button><button class="ico" data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}" aria-label="Share" data-tip="Share">${ic("share", 18)}</button><button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options">${ic("more", 18)}</button></div>
-        <div class="two"><div class="box"><h3 style="margin-bottom:10px">About this song</h3>${t.desc ? `<p class="about-text" style="margin-bottom:12px">${esc(t.desc)}</p>` : ""}${U.credit(t.url)}</div>
+        <div class="two"><div class="box"><h3 style="margin-bottom:10px">About this song</h3>${t.desc ? `<p class="about-text" style="margin-bottom:12px">${esc(t.desc)}</p>` : ""}${U.creditOf(t)}</div>
           <div class="box">${facts.map(([k, v]) => `<div class="setrow"><span class="mist">${k}</span><b>${v}</b></div>`).join("")}</div></div>
         ${more.length > 1 ? U.shead(`More by ${esc(a.name)}`, `#/artist/${a.id}?tab=music`) + U.tiles("track", more.filter((x) => x !== t.id), 5, { list: "artist:" + a.id }) : ""}
-        ${U.shead("Similar songs", `#/radio?seed=${a.id}`)}${U.tiles("track", mix.filter((x) => DB.tr[x].artist !== a.id), 5, { list: "mix:" + a.id })}`, { crumbs: [[a.name, `#/artist/${a.id}`], [t.title]] });
+        ${t.yt ? "" : U.shead("Similar songs", `#/radio?seed=${a.id}`) + U.tiles("track", mix.filter((x) => DB.tr[x].artist !== a.id), 5, { list: "mix:" + a.id })}`, { crumbs: [t.yt ? ["Search", "#/search"] : [a.name, `#/artist/${a.id}`], [t.title]] });
     }
   });
 })();

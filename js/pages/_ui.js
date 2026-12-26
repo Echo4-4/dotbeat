@@ -35,7 +35,7 @@
       return `<div class="tr ${on ? "on" : ""}" data-tid="${id}">
         <button class="trk-hit" data-act="play" data-id="${id}" data-list="${list}" aria-label="Play ${esc(t.title)}"></button>
         <span class="num"><span class="nn">${i + 1}</span><span class="pi">${ic("play", 14, 1)}</span>${DB.eq()}</span>
-        <span class="t">${DB.tArt(id)}<span style="min-width:0"><b>${esc(t.title)}</b><a class="sm mist" href="#/artist/${ar.id}">${esc(ar.name)}</a></span></span>
+        <span class="t">${DB.tArt(id)}<span style="min-width:0"><b>${esc(t.title)}</b>${DB.byline(t, "sm mist")}</span></span>
         <span class="c-al ell">${esc(t.genre)}</span><span class="c-date"></span>
         ${DB.heart(id)}<span class="c-dur">${DB.fmt(t.dur)}</span>
         <button class="more mist" data-act="track-menu" data-id="${id}" aria-label="More options">${ic("more", 18)}</button>
@@ -57,6 +57,9 @@
   U.genreTile = (g) => `<a class="g" href="#/genre/${g.id}" data-zoom style="background:${g.color}">${esc(g.name)}${DB.A("rings", g.color, "#ffffff")}</a>`;
   /* Credit, and the way to the artist's own page. */
   U.credit = (url, label = "Listen on Audius") => `<a class="see credit" href="${esc(url)}" target="_blank" rel="noopener">${ic("ext", 14)}${label}</a>`;
+  U.creditOf = (t) => U.credit(t.url, t.live ? "Station website" : t.yt ? "Watch on YouTube" : "Listen on Audius");
+  /* YouTube results: wide pictures, like the videos themselves */
+  U.videos = (ids) => { const list = "ids:" + ids.join(","); return `<div class="vgrid" data-reveal>${ids.map((id) => { const t = DB.tr[id]; return `<div class="vt ${U.isCur(id) ? "on" : ""}"><button class="vimg" data-act="play" data-id="${id}" data-list="${list}" aria-label="Play ${esc(t.title)}">${DB.art(t)}<span class="len">${DB.fmt(t.dur)}</span><span class="vplay">${ic("play", 20, 1)}</span></button><div class="row gap" style="align-items:flex-start"><div class="f" style="min-width:0"><b class="t2">${esc(t.title)}</b>${DB.byline(t)}</div>${DB.heart(id)}<button class="more mist" data-act="track-menu" data-id="${id}" aria-label="More options for ${esc(t.title)}">${ic("more", 18)}</button></div></div>`; }).join("")}</div>`; };
   U.cards = (items, o = {}) => `<div class="${o.scroll ? "hscroll" : "cards"} ${o.all ? "all" : ""}" data-reveal>${items.join("")}</div>`;
 
   U.followArtistBtn = (id, cls = "") => { const on = DB.has("followArtists", id); return `<button class="btn ${on ? "o following" : "w"} ${cls}" data-act="follow-artist" data-id="${id}" aria-pressed="${on}">${on ? `${ic("ucheck", 16)}Following` : `${ic("uplus", 16)}Follow`}</button>`; };
