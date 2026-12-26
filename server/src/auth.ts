@@ -22,10 +22,9 @@ auth.post('/register', async (req, res) => {
   const { data, error } = await supabase().auth.signUp({
     email: checkEmail(email), password: checkPassword(password), options: { data: { display_name: name } },
   });
-  if (error) authFail(error);
-  // With email confirmation on, Supabase hides an existing account behind a user with no identities.
-  if (!data.user || data.user.identities?.length === 0) fail(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
-  res.status(201).json({ user: publicUser(data.user) });
+  // New and existing emails get the same answer, so nobody can find out who has an account.
+  if (error && error.code !== 'user_already_exists' && error.code !== 'email_exists') authFail(error);
+  res.status(201).json({ ok: true });
 });
 
 auth.post('/verify-email', async (req, res) => {
