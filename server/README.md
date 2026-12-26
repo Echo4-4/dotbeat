@@ -54,6 +54,11 @@ Lists take `limit` (default 20, max 50) and `cursor`, and return `{ items, nextC
 
 Takes `limit` and `cursor`, and returns `{ items, nextCursor }`.
 
+## Listening history (sign-in required)
+
+- `POST /api/v1/me/history` with `{ "songId": 1 }` when a song starts (nothing is saved in a private session)
+- `GET /api/v1/me/history` (newest first)
+
 ## Profile and settings (sign-in required)
 
 - `GET` and `PATCH /api/v1/me/profile`: displayName, handle, city, bio, avatarColor.

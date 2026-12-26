@@ -10,6 +10,7 @@ import { likes } from './likes';
 import { people } from './people';
 import { chats } from './chats';
 import { youtube } from './youtube';
+import { history } from './history';
 import { site } from './site';
 import { ApiError } from './errors';
 
@@ -50,6 +51,7 @@ app.use('/api/v1', youtube);
 
 app.use(['/api/v1/artists', '/api/v1/songs', '/api/v1/search', '/api/v1/me'], browseLimiter);
 app.use('/api/v1', catalogue);
+app.use('/api/v1', history);
 app.use('/api/v1', search);
 app.use('/api/v1', profile);
 app.use('/api/v1', likes);
