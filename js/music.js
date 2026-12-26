@@ -5,9 +5,9 @@
 (function () {
   const DB = window.DB, M = (DB.music = {});
 
-  /* Free key from https://api.audius.co/plans. Use the "API Key", which is safe in a web page.
-     NEVER put the "Bearer Token" here. Works without a key too, but a key gives DotBeat its own limits. */
-  const AUDIUS_KEY = "0x567155e5732643b1df672b5ab310ed46727e777d";
+  /* Leave this empty. Vercel fills it in from the AUDIUS_API_KEY setting when it builds the site
+     (tools/build_vercel.js), so the key isn't in the repo. Without a key the music still plays. */
+  const AUDIUS_KEY = "";
   const API = "https://api.audius.co/v1/";
   const RADIO = ["https://de1.api.radio-browser.info/", "https://fi1.api.radio-browser.info/"];
 

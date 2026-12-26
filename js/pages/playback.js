@@ -13,10 +13,10 @@
       const facts = t.live ? [t.place] : [t.genre, t.date.slice(0, 4), P().ctx.title && "From " + P().ctx.title];
       const side = mode === "queue"
         ? `<div style="max-height:52vh;overflow:auto">${U.rows(P().upNext, "", { max: 8 }) || `<p class="mist">Queue is empty.</p>`}<a class="see" href="#/queue" style="display:block;margin-top:10px">Open full queue</a></div>`
-        : `${U.viz(56)}<p style="color:#ffffffb0;font-size:13px">${facts.filter(Boolean).map(esc).join(" · ")}</p>`;
+        : `${U.viz(56)}<p class="np-facts" style="color:#ffffffb0;font-size:13px">${facts.filter(Boolean).map(esc).join(" · ")}</p>`;
       return `<div class="nowp">
         <div class="backdrop">${DB.art(t)}</div>
-        <div class="row jb" style="max-width:1180px;margin:0 auto"><button class="ico" data-act="close-player" aria-label="Close Now Playing" style="color:#fff;border-color:#ffffff40">${ic("chev", 18)}</button>
+        <div class="row jb np-top" style="max-width:1180px;margin:0 auto"><button class="ico" data-act="close-player" aria-label="Close Now Playing" style="color:#fff;border-color:#ffffff40">${ic("chev", 18)}</button>
           <div style="text-align:center;min-width:0"><div class="capl" style="color:#ffffffa0">${t.live ? "Live radio" : "Playing from"}</div><b class="ell" style="display:block">${esc(t.live ? t.place : P().ctx.title || "Your queue")}</b></div>
           ${t.live ? `<span style="width:40px"></span>` : `<button class="ico" data-act="track-menu" data-id="${t.id}" aria-label="More options" style="color:#fff;border-color:#ffffff40">${ic("more", 18)}</button>`}</div>
         <div class="grid-np">
@@ -26,7 +26,7 @@
             <div class="np-tabs" style="margin-top:20px">${[["viz", "Visualizer"], ["queue", "Up next"]].map(([k, l]) => `<button class="pill ${mode === k ? "on" : ""}" data-act="np-mode" data-m="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div>
             ${side}
             ${t.live ? `<div style="margin:18px 0"><span class="livedot">LIVE</span></div>` : `${U.wave(t.id)}
-            <div class="row jb sm" style="color:#ffffffa0;font-variant-numeric:tabular-nums"><span data-cur>${DB.fmt(P().pos)}</span><span>${DB.fmt(t.dur)}</span></div>`}
+            <div class="row jb sm np-time" style="color:#ffffffa0;font-variant-numeric:tabular-nums"><span data-cur>${DB.fmt(P().pos)}</span><span>${DB.fmt(t.dur)}</span></div>`}
             <div class="np-ctl">
               <button class="${P().shuffle ? "red" : ""}" data-act="shuffle" aria-pressed="${P().shuffle}" aria-label="Shuffle">${ic("shuf", 22)}</button>
               <button data-act="prev" aria-label="Previous">${ic("prev", 28, 1)}</button>
@@ -34,7 +34,7 @@
               <button data-act="next" aria-label="Next">${ic("next", 28, 1)}</button>
               <button class="${P().repeat !== "off" ? "red" : ""}" data-act="repeat" aria-label="Repeat ${P().repeat}" style="position:relative">${ic("rep", 22)}${P().repeat === "one" ? "<sup style='position:absolute;top:-6px;right:-8px;font-size:10px'>1</sup>" : ""}</button>
             </div>
-            <div class="row gap wrap" style="margin-top:22px">
+            <div class="row gap wrap np-more" style="margin-top:22px">
               <a class="btn gy sm" href="#/queue">${ic("q", 15)}Queue</a>${t.live ? "" : `<button class="btn gy sm" data-act="share" data-url="#/song/${t.id}" data-title="${esc(t.title)}">${ic("share", 15)}Share</button>`}${t.url ? U.credit(t.url, t.live ? "Station website" : "Listen on Audius") : ""}
             </div>
           </div>

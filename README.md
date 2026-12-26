@@ -86,8 +86,9 @@ persist in `localStorage` (`dotbeat.state.v3`, one library per account). Setting
 `js/music.js` asks Audius for songs and Radio Browser for stations, straight from the visitor's browser.
 `js/player.js` plays them with an `<audio>` element; every UI piece only listens to `DB.player` events.
 
-* **API key**: put the free Audius **API Key** (https://api.audius.co/plans) in `AUDIUS_KEY` at the top of
-  `js/music.js`. It is meant to be public. Never put the Bearer Token anywhere in this project.
+* **API key**: add the free Audius **API Key** (https://api.audius.co/plans) in Vercel under Settings → Environment
+  Variables as `AUDIUS_API_KEY`, then redeploy. The build puts it in the public site, where it is meant to be
+  visible. Never use the Bearer Token. Local copies run without a key.
 * **Don't store Audius content.** Their [API terms](https://audius.co/documents/ApiTerms.pdf) only allow keeping it for
   the current visit, so we save ids only, and there are no downloads.
 * Paid, fans-only and deleted songs are left out, and so are files named after known download sites (`RIPPED`).

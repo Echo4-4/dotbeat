@@ -194,7 +194,7 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 .ctl{display:flex;gap:24px;justify-content:center;align-items:center}.ctl button{color:var(--tx2);position:relative}.ctl button:hover{color:var(--tx)}.ctl .red{color:var(--red)}
 .ctl sup{position:absolute;top:-6px;right:-6px;font-size:9px;font-weight:800}
 .pp{width:44px;height:44px;border-radius:50%;background:var(--tx);color:var(--bg)!important;display:grid;place-items:center;flex:none;position:relative}
-.ppi{position:relative;width:20px;height:20px;display:block}.ppi svg{position:absolute;inset:0;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+.ppi{position:relative;width:20px;height:20px;display:block}.ppi svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
 .ppi svg:last-child{opacity:0;transform:scale(.4) rotate(-90deg)}.is-playing .ppi svg:first-child{opacity:0;transform:scale(.4) rotate(90deg)}.is-playing .ppi svg:last-child{opacity:1;transform:none}
 .bar{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--mist);margin-top:6px;font-variant-numeric:tabular-nums}
 .prog{flex:1;height:4px;background:var(--ln2);border-radius:3px;position:relative;cursor:pointer;touch-action:none}
@@ -485,3 +485,26 @@ html.buffering .pp{animation:buffer 1s ease-in-out infinite alternate}@keyframes
 #player .idle,#mini .idle{color:var(--mist)}
 .credit{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .about-text{white-space:pre-line;overflow-wrap:anywhere;color:var(--tx2)}
+
+/* Now Playing grows with the window. The layout is drawn for 1180 x 490; --u is how big one of those
+   pixels gets, limited by the width and by the height so that everything stays on screen. */
+.nowp{container-type:inline-size}
+@media (min-width:1101px){
+  .nowp{--u:clamp(1px,min(100cqw/1180,(100vh - var(--player) - 150px)/490),4px);display:flex;flex-direction:column}
+  .nowp .np-top{width:100%;max-width:calc(1180*var(--u))!important}
+  .nowp .grid-np{width:100%;max-width:calc(1180*var(--u));grid-template-columns:minmax(0,calc(440*var(--u))) minmax(0,1fr);gap:calc(48*var(--u));margin:auto}
+  .nowp .np-meta h1{font-size:calc(44*var(--u));display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-bottom:.08em}
+  .nowp .np-meta .art-link{font-size:calc(18*var(--u))}
+  .nowp .np-meta .heart svg{width:calc(20*var(--u));height:calc(20*var(--u))}
+  .nowp .np-meta .pill{height:calc(36*var(--u));padding:0 calc(18*var(--u));font-size:calc(14*var(--u));border-radius:calc(20*var(--u))}
+  .nowp .viz{height:calc(100*var(--u));margin:calc(20*var(--u)) 0;gap:calc(4*var(--u))}
+  .nowp .np-facts,.nowp .np-time{font-size:calc(13*var(--u))!important}
+  .nowp .wavebar{height:calc(54*var(--u));gap:calc(3*var(--u))}
+  .nowp .np-ctl{gap:calc(26*var(--u));margin-top:calc(16*var(--u))}
+  .nowp .np-ctl>button>svg{width:calc(25*var(--u));height:calc(25*var(--u))}
+  .nowp .np-ctl .pp{width:calc(70*var(--u));height:calc(70*var(--u))}
+  .nowp .np-ctl .ppi{width:calc(28*var(--u));height:calc(28*var(--u))}
+  .nowp .np-more .btn,.nowp .np-more .credit{height:calc(34*var(--u));padding:0 calc(14*var(--u));font-size:calc(13*var(--u));border-radius:calc(20*var(--u))}
+  .nowp .np-more .credit{padding:0}
+  .nowp .np-more svg{width:calc(15*var(--u));height:calc(15*var(--u))}
+}
