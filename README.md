@@ -13,7 +13,10 @@ Music streaming web app: vanilla JavaScript single-page app, no build step.
 * **On a phone, or anywhere you only have one file:** open `dotbeat-standalone.html`. It's the whole app
   (styles, code, data, logo) in a single file, so it works even when a file manager opens it on its own.
 
-A static host (GitHub Pages, Netlify, Vercel) can show the pages, but sign-up and log-in only work if the host also
+**On Vercel:** import the repository with Root Directory `./` and preset Other, and add `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` as environment variables. `vercel.json` publishes the pages and `api/index.js` runs the API.
+
+Any other static host (GitHub Pages, Netlify) can show the pages, but sign-up and log-in only work if the host also
 forwards `/api` to the API.
 
 `dotbeat-standalone.html` is generated. After changing anything in `index.html`, `css/` or `js/`, rebuild it with
