@@ -21,7 +21,7 @@
     ["Social", [["social", "Followers"], ["activity", "Activity"], ["room", "Listening room"], ["people", "Find people"], ["messages", "Messages"], ["notifications", "Notifications"]]],
     ["Artists", [["dashboard", "Artist dashboard"], ["events", "Events"], ["merch", "Merch store"]]],
     ["Rewards", [["rewind", "Rewind 2026"], ["leaderboard", "Leaderboard"], ["challenges", "Challenges"], ["badges", "Badges"]]],
-    ["Account", [["profile", "Profile"], ["settings", "Settings"], ["settings/motion", "Motion & accessibility"], ["subscription", "Subscription"]]],
+    ["Account", [["profile", "Profile"], ["settings", "Settings"], ["settings/motion", "Motion & accessibility"]]],
     ["DotBeat", [["help", "Help"], ["about", "About"], ["terms", "Terms"], ["privacy", "Privacy"]]]
   ];
 
@@ -48,11 +48,11 @@
       <div class="rl">
         <a class="logo2" href="#/home" aria-label="DotBeat home"><img src="logo.png" alt=""></a>
         <button class="rb sm2" data-act="collapse" aria-label="Expand sidebar" data-tip="Expand">${ic("dd", 14)}</button>
-        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}"><span class="ri">${ic(n[2], 19)}</span><span class="rlab">${n[1]}</span></a>`).join("")).join("")}</div>
+        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}" title="${n[1]}">${ic(n[2], 19)}</a>`).join("")).join("")}</div>
         <div style="flex:1"></div>
-        ${(() => { const t = DB.THEMES.find((x) => x[0] === DB.S.settings.theme) || DB.THEMES[0]; return `<button class="rb" data-act="theme" data-cycle="1" aria-label="Theme: ${t[1]}. Click to change"><span class="ri">${ic(t[2], 19)}</span><span class="rlab">Theme</span></button>`; })()}
-        <a class="rb" href="#/settings" aria-label="Settings"><span class="ri">${ic("gear", 19)}</span><span class="rlab">Settings</span></a>
-        <button class="rb" data-act="logout" aria-label="Log out"><span class="ri">${ic("out", 19)}</span><span class="rlab">Log out</span></button>
+        ${(() => { const t = DB.THEMES.find((x) => x[0] === DB.S.settings.theme) || DB.THEMES[0]; return `<button class="rb" data-act="theme" data-cycle="1" aria-label="Theme: ${t[1]}. Click to change" title="Theme: ${t[1]}. Click to change">${ic(t[2], 19)}</button>`; })()}
+        <a class="rb" href="#/settings" aria-label="Settings" title="Settings">${ic("gear", 19)}</a>
+        <button class="rb" data-act="logout" aria-label="Log out" title="Log out">${ic("out", 19)}</button>
       </div>
     </aside>`;
   };

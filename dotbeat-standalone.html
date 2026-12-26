@@ -54,7 +54,7 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:spin .7s linear infinite}
 
 /* ---------- shell ---------- */
-#shell{display:grid;height:100%;grid-template-rows:1fr var(--player);grid-template-columns:var(--side) minmax(0,1fr) auto}
+#shell{display:grid;height:100%;grid-template-rows:minmax(0,1fr) var(--player);grid-template-columns:var(--side) minmax(0,1fr) auto}
 #shell.rail{--side:84px}
 #side{grid-row:1;border-right:1px solid var(--ln);background:var(--bg);padding:24px 18px;display:flex;flex-direction:column;overflow:auto;position:relative;z-index:3}
 #side .full{display:flex;flex-direction:column;min-height:100%}
@@ -82,17 +82,13 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 .col svg.art{width:38px;height:38px;border-radius:8px;flex:none}.col div{font-size:13px;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.col span{display:block;color:var(--mist);font-size:11px;font-weight:500}.col .round{border-radius:50%}
 .newc{color:var(--red);font-weight:600;margin:10px 4px 18px;display:flex;gap:6px;align-items:center}
 .collapse{margin-top:auto;display:flex;gap:10px;align-items:center;background:var(--sf);padding:12px 14px;border-radius:12px;color:var(--mist);width:100%}
-.rail #side{align-items:center;padding:20px 0;overflow:visible}.rail .full{display:none}
+.rail #side{align-items:center;padding:20px 0}.rail #side .full{display:none}
 .rl{display:none;flex-direction:column;align-items:center;gap:14px;flex:1;width:100%}.rail .rl{display:flex}
-.rail-nav{display:flex;flex-direction:column;gap:12px}
+.rail-nav{display:flex;flex-direction:column;gap:6px}
 .rl .logo2 img{width:42px}
 .rb{width:44px;height:44px;border-radius:50%;background:var(--sf);display:grid;place-items:center;color:var(--tx2);flex:none;position:relative;transition:background .2s,color .2s}
 .rb:hover{background:var(--sf3);color:var(--tx)}
 .rb.on{background:var(--red);color:#fff;box-shadow:0 0 22px #ff3b4780}.rb.sm2{width:30px;height:30px}
-.rl .rb{display:flex;width:44px;justify-content:flex-start;overflow:hidden;border-radius:22px;transition:width .25s cubic-bezier(.2,.8,.2,1),background .2s}
-.rl .rb .ri{width:44px;height:44px;display:grid;place-items:center;flex:none}
-.rlab{white-space:nowrap;font-weight:600;opacity:0;padding-right:16px;transition:opacity .2s}
-.rl .rb:hover,.rl .rb:focus-visible{width:150px;z-index:5;box-shadow:var(--shadow)}.rl .rb:hover .rlab,.rl .rb:focus-visible .rlab{opacity:1}
 #main{grid-row:1;overflow:auto;padding:18px 32px 40px;min-width:0;position:relative;outline:0;scroll-behavior:auto}
 #scrollprog{position:sticky;top:-18px;margin:-18px -32px 18px;height:3px;background:linear-gradient(90deg,var(--red),var(--np2));transform-origin:0 50%;transform:scaleX(0);z-index:6}
 #right{grid-row:1;width:var(--right);border-left:1px solid var(--ln);padding:24px 22px;overflow:auto}
@@ -345,9 +341,6 @@ h1{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.15}h2{font-
 .preset{padding:16px;border-radius:16px;background:var(--sf2);border:2px solid var(--ln);text-align:left;position:relative;overflow:hidden;transition:border-color .2s}.preset:hover{border-color:var(--mist)}.preset.on{border-color:var(--red)}
 .preset b{display:block;margin:10px 0 4px}.preset span{color:var(--mist);font-size:12px}.preset .demo{height:36px;display:flex;gap:3px;align-items:flex-end}.preset .demo i{flex:1;background:var(--red);border-radius:2px;transform-origin:bottom}
 .note{display:flex;gap:12px;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--red) 10%,var(--sf));font-size:13px;color:var(--tx2)}.note svg{color:var(--red);flex:none}
-.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.plan{border-radius:20px;padding:20px;background:var(--sf);border:2px solid var(--ln);display:flex;flex-direction:column;gap:8px}.plan.on{border-color:var(--red);background:linear-gradient(160deg,color-mix(in srgb,var(--red) 16%,var(--sf)),var(--sf))}
-.plan ul{list-style:none;display:flex;flex-direction:column;gap:6px;margin:8px 0 14px;flex:1;color:var(--tx2);font-size:13px}.plan li{display:flex;gap:8px;align-items:center}.plan li svg{color:var(--red)}
 .notif{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;position:relative}.notif:hover{background:var(--sf)}.notif.unread:before{content:"";position:absolute;left:-2px;top:50%;width:7px;height:7px;margin-top:-3px;border-radius:50%;background:var(--red)}
 .notif .ni{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sf3);color:var(--red);flex:none}
 .feed-item{display:flex;gap:14px;align-items:center;padding:12px;border-radius:14px;background:var(--sf);margin-bottom:10px;border:1px solid var(--ln)}:root:not([data-theme=light]) .feed-item{border-color:transparent}
@@ -418,10 +411,10 @@ body.is-offline #mhead:after,body.is-offline .top:after{content:"Offline";positi
 /* ---------- responsive ---------- */
 @media (max-width:1280px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.cards>*:nth-child(n+5){display:none}.cards.all>*{display:block}.genres{grid-template-columns:repeat(4,minmax(0,1fr))}.lg{grid-template-columns:220px repeat(3,minmax(0,1fr))}.hscroll{grid-auto-columns:calc((100% - 48px)/4)}}
 @media (max-width:1100px){
-  #shell{--side:84px}#shell #side{align-items:center;padding:20px 0;overflow:visible}#shell .full{display:none}#shell .rl{display:flex}
+  #shell{--side:84px}#shell #side{align-items:center;padding:20px 0}#shell #side .full{display:none}#shell .rl{display:flex}
   #shell #right{display:none}#shell.has-right{grid-template-columns:var(--side) minmax(0,1fr)}
   .rl .rb.sm2{display:none}
-  .presets,.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.badges{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .presets{grid-template-columns:repeat(2,minmax(0,1fr))}.badges{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nowp .grid-np{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:32px}
   .room{grid-template-columns:1fr}.room-chat{height:420px}
 }
@@ -468,7 +461,7 @@ body.is-offline #mhead:after,body.is-offline .top:after{content:"Offline";positi
   .ph>svg.art,.ph .phart svg{width:180px;height:180px;align-self:center}.ph h1{font-size:34px}.ah{height:280px;justify-content:flex-end}.ah h1{font-size:44px}
   .nowp{margin:-14px -16px -150px;padding:14px 16px 170px;min-height:calc(100vh - 56px)}.np-meta h1{font-size:28px}.viz{height:70px}.np-ctl{gap:18px;justify-content:space-between}.lyr{font-size:24px}.lyr-page .lyr{font-size:28px}
   .tlist .th{display:none}.tlist .tr,.tlist.album .tr{grid-template-columns:minmax(0,1fr) 32px 32px;padding:8px 6px}.tlist .num,.tlist .c-al,.tlist .c-date,.tlist .c-dur,.tlist .c-plays{display:none}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.presets{grid-template-columns:1fr 1fr}.plans{grid-template-columns:1fr}.badges{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.presets{grid-template-columns:1fr 1fr}.badges{grid-template-columns:repeat(2,minmax(0,1fr))}
   .msgs-lay{grid-template-columns:1fr;height:calc(100dvh - 330px);min-height:360px}.msgs-lay.has-thread .convs{display:none}.msgs-lay:not(.has-thread) .thread{display:none}
   .lb-row{grid-template-columns:34px 38px minmax(0,1fr) 70px;padding:8px}.podium{gap:8px}.pod svg.art{width:54px;height:54px}
   .rw-wrap{margin:-14px -16px -150px}.rw-slide{padding:50px 22px 170px;min-height:calc(100vh - 56px)}
@@ -634,7 +627,7 @@ html[data-page=off] .ppi svg{transition:none}
 /* DotBeat demo data, loaded directly by index.html with a <script> tag so the
    app runs by just opening the page: no server needed. */
 window.DOTBEAT_DATA = /*DATA-START*/{
-  "user": { "id": "jordan", "name": "Jordan Hale", "handle": "jordanhale", "email": "jordan.hale@email.com", "city": "Lagos", "bio": "Synth-soul & Afro-fusion head. Playlists for late drives.", "color": "#2ad49a", "c1": "#0b3b30", "plan": "premium", "followers": 248, "following": 131, "hours": 1940, "streak": 38, "minutes": 48920 },
+  "user": { "id": "jordan", "name": "Jordan Hale", "handle": "jordanhale", "email": "jordan.hale@email.com", "city": "Lagos", "bio": "Synth-soul & Afro-fusion head. Playlists for late drives.", "color": "#2ad49a", "c1": "#0b3b30", "followers": 248, "following": 131, "hours": 1940, "streak": 38, "minutes": 48920 },
 
   "artists": [
     { "id": "nova-reyes", "name": "Nova Reyes", "art": "hp", "c1": "#0a2a33", "c2": "#2aa8b8", "listeners": 8412330, "rank": 42, "verified": true, "city": "Los Angeles", "genres": ["Synth-soul", "Alt R&B"], "bio": "Nova Reyes makes neon-lit synth soul for late nights and long drives. Her third album, Afterglow District, was written entirely between 2 and 5 a.m." },
@@ -817,18 +810,10 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   ],
 
   "faqs": [
-    ["How do I download songs for offline listening?", "Tap the download icon on any playlist or album. Downloads are available on Premium and appear in Library → Downloads."],
+    ["How do I download songs for offline listening?", "Tap the download icon on any playlist or album. Your downloads appear in Library → Downloads."],
     ["Can I listen with friends at the same time?", "Yes. Start a Listening Room from the Social tab, share the invite link, and everyone hears the same song at the same moment, with live chat."],
     ["How do I reduce animations?", "Go to Settings → Motion & accessibility. Choose the Reduced motion preset or fine-tune each type of animation."],
-    ["How do I cancel or change my plan?", "Open Settings → Subscription. You can switch plans or cancel at any time; you keep Premium until the end of the billing period."],
     ["Why does my Rewind look different from my friend's?", "Rewind is built from your own listening history over the year, so every Rewind is unique."]
-  ],
-
-  "plans": [
-    { "id": "free", "name": "Free", "price": 0, "features": ["Shuffle play", "Ad-supported", "Standard audio"] },
-    { "id": "premium", "name": "Premium", "price": 5.99, "features": ["Ad-free listening", "Offline downloads", "High-quality audio", "Listening rooms"] },
-    { "id": "duo", "name": "Duo", "price": 7.99, "features": ["2 Premium accounts", "Shared Duo Mix", "Everything in Premium"] },
-    { "id": "family", "name": "Family", "price": 9.99, "features": ["Up to 6 accounts", "Parental controls", "Everything in Premium"] }
   ],
 
   "lyrics": {
@@ -996,7 +981,6 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     cart: [],
     reminders: [],
     challengesJoined: ["afro-week", "new-artists", "streak-50"],
-    plan: "premium",
     settings: {
       theme: "dark", quality: "high", crossfade: 4, autoplay: true, normalize: true, explicit: true, gapless: true,
       privateSession: false, showActivity: true, publicPlaylists: true, shareListening: true, dataSaver: false,
@@ -1468,7 +1452,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     ["Social", [["social", "Followers"], ["activity", "Activity"], ["room", "Listening room"], ["people", "Find people"], ["messages", "Messages"], ["notifications", "Notifications"]]],
     ["Artists", [["dashboard", "Artist dashboard"], ["events", "Events"], ["merch", "Merch store"]]],
     ["Rewards", [["rewind", "Rewind 2026"], ["leaderboard", "Leaderboard"], ["challenges", "Challenges"], ["badges", "Badges"]]],
-    ["Account", [["profile", "Profile"], ["settings", "Settings"], ["settings/motion", "Motion & accessibility"], ["subscription", "Subscription"]]],
+    ["Account", [["profile", "Profile"], ["settings", "Settings"], ["settings/motion", "Motion & accessibility"]]],
     ["DotBeat", [["help", "Help"], ["about", "About"], ["terms", "Terms"], ["privacy", "Privacy"]]]
   ];
 
@@ -1495,11 +1479,11 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       <div class="rl">
         <a class="logo2" href="#/home" aria-label="DotBeat home"><img src="data:image/png;base64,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" alt=""></a>
         <button class="rb sm2" data-act="collapse" aria-label="Expand sidebar" data-tip="Expand">${ic("dd", 14)}</button>
-        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}"><span class="ri">${ic(n[2], 19)}</span><span class="rlab">${n[1]}</span></a>`).join("")).join("")}</div>
+        <div class="rail-nav">${DB.NAV_GROUPS.map(([, items], gi) => (gi ? '<i class="rail-div"></i>' : "") + items.map((n) => `<a href="#/${n[0]}" class="rb ${nav === n[0] ? "on" : ""}" aria-label="${n[1]}" title="${n[1]}">${ic(n[2], 19)}</a>`).join("")).join("")}</div>
         <div style="flex:1"></div>
-        ${(() => { const t = DB.THEMES.find((x) => x[0] === DB.S.settings.theme) || DB.THEMES[0]; return `<button class="rb" data-act="theme" data-cycle="1" aria-label="Theme: ${t[1]}. Click to change"><span class="ri">${ic(t[2], 19)}</span><span class="rlab">Theme</span></button>`; })()}
-        <a class="rb" href="#/settings" aria-label="Settings"><span class="ri">${ic("gear", 19)}</span><span class="rlab">Settings</span></a>
-        <button class="rb" data-act="logout" aria-label="Log out"><span class="ri">${ic("out", 19)}</span><span class="rlab">Log out</span></button>
+        ${(() => { const t = DB.THEMES.find((x) => x[0] === DB.S.settings.theme) || DB.THEMES[0]; return `<button class="rb" data-act="theme" data-cycle="1" aria-label="Theme: ${t[1]}. Click to change" title="Theme: ${t[1]}. Click to change">${ic(t[2], 19)}</button>`; })()}
+        <a class="rb" href="#/settings" aria-label="Settings" title="Settings">${ic("gear", 19)}</a>
+        <button class="rb" data-act="logout" aria-label="Log out" title="Log out">${ic("out", 19)}</button>
       </div>
     </aside>`;
   };
@@ -1653,13 +1637,14 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       if (def.bare) {
         app.innerHTML = `<div id="bare" class="${def.cls || ""}"><div id="view">${html}</div></div>`;
       } else {
-        const rail = def.rail || DB.S.collapsed;
+        const rail = def.rail || DB.S.collapsed, sideTop = DB.$("#side")?.scrollTop || 0;
         app.innerHTML = `<div id="shell" class="${rail ? "rail" : ""} ${def.right ? "has-right" : ""} ${def.cls || ""}">
           ${DB.side(def)}
           <main id="main" tabindex="-1"><div id="scrollprog"></div><div id="view">${html}</div></main>
           ${def.right ? DB.rpanel() : ""}
           ${DB.playerHTML()}
         </div>${DB.mobileChrome(def)}`;
+        DB.$("#side").scrollTop = sideTop;
       }
       const view = DB.$("#view"), main = DB.$("#main") || app;
       if (def.after) try { def.after(view, params, q); } catch (err) { console.error(err); }
@@ -1770,7 +1755,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     const prev = DB.trail.slice().reverse().find((h) => !playerPage.test(h));
     DB.go(prev || "#/home");
   };
-  A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.render({ keepScroll: true, silent: true }); };
+  A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.$("#side").scrollTop = 0; DB.render({ keepScroll: true, silent: true }); };
   A.drawer = (el) => { const open = document.body.classList.toggle("drawer-open"); el.setAttribute("aria-expanded", open); DB.$("#drawer").setAttribute("aria-hidden", !open); };
   /* ---------- Accounts (see js/api.js) ---------- */
   const firstName = () => esc(DB.me().name.split(" ")[0]);
@@ -1833,7 +1818,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   /* menus & sheets */
   A["user-menu"] = (el) => {
     const r = el.getBoundingClientRect();
-    DB.modal(`<div class="menu">${[["profile", "user", "Profile"], ["settings", "gear", "Settings"], ["settings/motion", "motion", "Motion & accessibility"], ["subscription", "card", "Subscription"], ["notifications", "bell", "Notifications"], ["help", "help", "Help & support"], ["about", "info", "About DotBeat"]].map(([h, i, l]) => `<a href="#/${h}" data-act="close-modal">${ic(i, 17)}${l}</a>`).join("")}<hr><button data-act="logout">${ic("out", 17)}Log out</button></div>`, "pop");
+    DB.modal(`<div class="menu">${[["profile", "user", "Profile"], ["settings", "gear", "Settings"], ["settings/motion", "motion", "Motion & accessibility"], ["notifications", "bell", "Notifications"], ["help", "help", "Help & support"], ["about", "info", "About DotBeat"]].map(([h, i, l]) => `<a href="#/${h}" data-act="close-modal">${ic(i, 17)}${l}</a>`).join("")}<hr><button data-act="logout">${ic("out", 17)}Log out</button></div>`, "pop");
     const s = DB.$("#modal .sheet"); s.style.top = r.bottom + 8 + "px"; s.style.right = Math.max(12, innerWidth - r.right) + "px";
   };
   A["track-menu"] = (el) => {
@@ -1905,15 +1890,6 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   A["preview-motion"] = () => { DB.confetti(); DB.toast("Preview: this is how milestone celebrations look"); };
   A["reset-data"] = () => { const { user, demo } = DB.S; DB.reset(); Object.assign(DB.S, { session: true, user, demo }); DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
 
-  /* subscription */
-  A.plan = (el) => {
-    const p = DB.D.plans.find((x) => x.id === el.dataset.id);
-    DB.modal(`<h2>Switch to ${esc(p.name)}?</h2><p class="mist">${p.price ? `$${p.price}/month, billed monthly. Cancel anytime.` : "You'll lose offline downloads and ad-free listening at the end of your billing period."}</p><div class="row gap" style="justify-content:flex-end;margin-top:18px"><button class="btn o" data-act="close-modal">Not now</button><button class="btn" data-act="plan-ok" data-id="${p.id}">Confirm</button></div>`);
-  };
-  A["plan-ok"] = (el) => { DB.S.plan = el.dataset.id; DB.save(); DB.closeModal(); if (el.dataset.id !== "free") DB.confetti(); DB.toast("Plan updated"); DB.render({ keepScroll: true, silent: true }); };
-  A["edit-card"] = () => DB.modal(`<h2>Update payment method</h2><form data-form="card"><label class="lbl">Card number<div class="in">${ic("card", 18)}<input required inputmode="numeric" pattern="[0-9 ]{12,19}" placeholder="4242 4242 4242 4242"></div></label><div class="row gap"><label class="lbl f">Expiry<div class="in"><input required placeholder="MM/YY" pattern="[0-9]{2}/[0-9]{2}"></div></label><label class="lbl f">CVC<div class="in"><input required inputmode="numeric" pattern="[0-9]{3,4}" placeholder="123"></div></label></div><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">Save card</button></div></form>`);
-  A.invoice = (el) => DB.modal(`<h2>Receipt · ${esc(el.dataset.d)}</h2><div class="box"><div class="row jb"><span>DotBeat ${esc(DB.D.plans.find((p) => p.id === DB.S.plan).name)}</span><b>$${el.dataset.a}</b></div><div class="row jb mist sm" style="margin-top:8px"><span>Visa •••• 4242</span><span>Paid</span></div></div><div class="row gap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><button class="btn" data-act="print">${ic("dl", 16)}Download PDF</button></div>`);
-  A.print = () => { DB.closeModal(); window.print(); };
 
   /* commerce & events */
   A.cart = (el) => { DB.S.cart.push(el.dataset.id); DB.save(); DB.pop(el); DB.toast(`Added to cart (${DB.S.cart.length})`, "#/merch?view=cart", "View cart"); DB.render({ keepScroll: true, silent: true }); };
@@ -1940,7 +1916,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   /* creator */
   A.upload = () => DB.modal(`<h2>Upload a release</h2><form data-form="upload"><label class="lbl">Title<div class="in"><input name="t" required placeholder="Song or album title"></div></label><label class="drop">${ic("upload", 30)}<b>Drop audio files here</b><span class="mist sm">WAV, FLAC or MP3 · up to 2 GB</span><input type="file" accept="audio/*" multiple></label><div class="meter hide" data-up><i></i></div><div class="row gap" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("upload", 16)}Upload</button></div></form>`);
   A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline — your downloads still play"); } }, 900); };
-  A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account & billing</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
+  A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
   A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi ${firstName()} 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
   A.lyricsfollow = (el) => { const b = DB.$("[data-lyrics]"); if (!b) return DB.toast("No synced lyrics for this song"); b.dataset.follow = b.dataset.follow === "off" ? "on" : "off"; el.classList.toggle("on", b.dataset.follow !== "off"); };
   A["np-mode"] = (el) => { DB.S.npMode = el.dataset.m; DB.save(); DB.render({ keepScroll: true, silent: true }); };
@@ -1958,7 +1934,6 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     if (first) { DB.confetti(); DB.toast("Your first playlist! 🎉"); } else DB.toast(`Created <b>${esc(p.title)}</b>`);
     DB.go("#/playlist/" + p.id);
   };
-  F.card = () => { DB.closeModal(); DB.toast("Card updated"); };
   F.tickets = (f) => { const n = f.querySelector("input:checked").value, ev = DB.ev[f.dataset.id]; DB.modal(`<div class="empty">${ic("tix", 40)}<h2>You're going!</h2><p class="mist">${n} × ${esc(ev.title)} · ${DB.date(ev.date)}<br>Tickets are in your email and in Events.</p><a class="btn" href="#/events" data-act="close-modal">See my events</a></div>`); if (!DB.has("reminders", ev.id)) DB.toggle("reminders", ev.id); DB.confetti(); };
   F.upload = (f) => { const m = f.querySelector("[data-up]"); m.classList.remove("hide"); const i = m.querySelector("i"); let p = 0; const t = setInterval(() => { p += 8 + Math.random() * 14; i.style.width = Math.min(100, p) + "%"; if (p >= 100) { clearInterval(t); DB.closeModal(); DB.toast(`Uploaded <b>${esc(f.t.value)}</b> — it'll go live after review`); } }, 160); };
   F.contact = () => { DB.closeModal(); DB.toast("Thanks — we'll reply by email within 24 hours"); };
@@ -1969,7 +1944,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   F.profile = (f) => { DB.D.user.name = f.name.value.trim() || DB.D.user.name; DB.D.user.bio = f.bio.value.trim(); DB.D.user.city = f.city.value.trim(); DB.closeModal(); DB.toast("Profile updated"); DB.render({ keepScroll: true, silent: true }); };
   F.account = (f) => { DB.D.user.email = f.email.value.trim(); DB.toast("Account details saved"); };
   F["people-search"] = (f) => DB.go("#/people?q=" + encodeURIComponent(f.q.value.trim()));
-  F.newsletter = (f) => { f.innerHTML = `<p class="b">${ic("ok", 16)} You're subscribed.</p>`; };
+  F.newsletter = (f) => { f.innerHTML = `<p class="b">${ic("ok", 16)} You're on the list.</p>`; };
 
   /* ---------- Event delegation ---------- */
   document.addEventListener("click", (e) => {
@@ -2179,7 +2154,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
 
   DB.page("signup", {
     title: "Sign up", bare: true,
-    render: () => `<div class="auth">${collage("Your sound<br>starts here.", "Create a free account. Upgrade to Premium anytime for offline listening and listening rooms.")}
+    render: () => `<div class="auth">${collage("Your sound<br>starts here.", "Create a free account and enjoy offline listening, listening rooms and more.")}
       <form class="fm" data-form="signup">${logo}
         <h1>Create your account</h1><p class="mist">It takes less than a minute.</p>
         ${sso}
@@ -2672,9 +2647,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     render: () => {
       const items = DB.S.downloads.map((id) => DB.al[id] ? ["album", DB.al[id]] : U.getPl(id) ? ["playlist", U.getPl(id)] : id === "liked" ? ["liked", { id: "liked", title: "Liked Songs", tracks: DB.S.liked }] : null).filter(Boolean);
       const n = items.reduce((s, [, x]) => s + x.tracks.length, 0);
-      const premium = DB.S.plan !== "free";
       return U.wrap(`${head("Downloads", `${n} songs · ${(n * 8.4).toFixed(0)} MB on this device`, "#/downloads", `<a class="btn gy sm" href="#/settings/playback">${ic("gear", 14)}Download settings</a>`)}
-        ${premium ? "" : `<div class="note" style="margin-bottom:16px">${ic("lock", 18)}<div>Downloads need Premium. <a class="see" href="#/subscription">Upgrade</a> to listen offline.</div></div>`}
         <div class="box row gap" style="margin-bottom:18px"><div class="f"><b>Storage</b><div class="meter"><i style="width:${Math.min(100, n * 2.5)}%"></i></div><span class="mist sm">${(n * 8.4).toFixed(0)} MB used of 4 GB set aside for DotBeat</span></div><a class="btn o sm" href="#/offline">Test offline mode</a></div>
         ${items.length ? `<div class="grid g2" data-reveal>${items.map(([k, x]) => `<div class="person"><a class="hit" href="${k === "liked" ? "#/liked" : `#/${k}/${x.id}`}" aria-label="${esc(x.title)}"></a>${k === "liked" ? `<span class="rb" style="width:56px;height:56px;border-radius:10px;background:var(--red);color:#fff">${ic("heart", 24, 1)}</span>` : k === "album" ? DB.alArt(x) : DB.plArt(x)}<div class="f"><b>${esc(x.title)}</b><div class="mist sm">${ic("ok", 12)} ${x.tracks.length} songs downloaded</div></div><button class="ico" data-act="play-list" data-list="${k === "liked" ? "liked:liked" : k + ":" + x.id}" aria-label="Play ${esc(x.title)}">${ic("play", 16, 1)}</button><button class="ico red" data-act="download" data-id="${x.id}" aria-label="Remove download" data-tip="Remove">${ic("trash", 16)}</button></div>`).join("")}</div>`
           : U.empty("dl", "No downloads yet", "Tap the download icon on an album or playlist to listen without a connection.", `<a class="btn" href="#/library">Go to library</a>`)}`);
@@ -2922,7 +2895,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
         <form class="in" data-form="people-search" role="search" style="max-width:560px">${ic("search", 18)}<input name="q" value="${esc(q.q || "")}" placeholder="Search by name, @handle or city" aria-label="Search people" autocomplete="off"><button class="btn sm">Search</button></form>
         ${term ? `<p class="mist" style="margin-bottom:10px">${list.length} people matching “${esc(q.q)}”</p>` : `<h2 style="margin:6px 0 12px">Suggested for you</h2>`}
         <div class="grid g2" data-reveal>${list.map((u) => U.person(u, { sub: esc(u.city) })).join("") || U.empty("users", "No one found", "Try a different name.", `<a class="btn" href="#/people">Clear search</a>`)}</div>
-        <div class="box row gap wrap" style="margin-top:22px"><div class="f"><b>Invite friends to DotBeat</b><p class="mist sm">Share your profile link. When they join you'll both get a week of Premium.</p></div><button class="btn" data-act="share" data-url="#/profile" data-title="my DotBeat profile">${ic("link", 16)}Share invite</button></div>`, { crumbs: [["Social", "#/social"], ["Find people"]] });
+        <div class="box row gap wrap" style="margin-top:22px"><div class="f"><b>Invite friends to DotBeat</b><p class="mist sm">Share your profile link.</p></div><button class="btn" data-act="share" data-url="#/profile" data-title="my DotBeat profile">${ic("link", 16)}Share invite</button></div>`, { crumbs: [["Social", "#/social"], ["Find people"]] });
     }
   });
 
@@ -2981,7 +2954,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
 
 </script>
 <script>/* js/pages/account.js */
-/* Profile, Settings (account, privacy, playback, notifications, appearance, motion & accessibility, data), Subscription */
+/* Profile, Settings (account, privacy, playback, notifications, appearance, motion & accessibility, data) */
 (function () {
   const DB = window.DB, ic = DB.ic, esc = DB.esc, U = DB.ui;
 
@@ -2989,17 +2962,17 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   DB.page("profile", {
     title: "Profile", nav: "", tab: "profile",
     render: () => {
-      const me = DB.me(), plan = DB.D.plans.find((p) => p.id === DB.S.plan);
+      const me = DB.me();
       const mine = [...DB.S.myPlaylists, ...DB.D.playlists.filter((p) => p.owner === "jordan")];
       const earned = DB.D.badges.filter((b) => b.earned);
-      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE · ${esc(plan.name.toUpperCase())}</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
+      return U.wrap(`<div class="sb" style="padding:30px">${DB.meArt()}<div class="f"><p class="mist sm b">PROFILE</p><h1>${esc(me.name)}</h1><p class="mist">${DB.handleCity(me)}</p>${me.bio ? `<p style="margin-top:6px;color:var(--tx2)">${esc(me.bio)}</p>` : ""}
           <div class="row gap wrap" style="margin-top:12px"><button class="btn sm" onclick="DB.modal(DB.ui.profileForm())">${ic("pen", 15)}Edit profile</button><button class="ico" data-act="share" data-url="#/profile" data-title="my profile" aria-label="Share profile">${ic("share", 16)}</button><a class="ico" href="#/settings" aria-label="Settings">${ic("gear", 16)}</a></div></div>
           <a href="#/social">${U.stat("Followers", me.followers, true)}</a><a href="#/social/following">${U.stat("Following", DB.S.followUsers.length + DB.S.followArtists.length, true)}</a>${U.stat("Day streak", me.streak + " 🔥")}</div>
         <div class="stats" data-reveal><a class="kpi" href="#/rewind"><span class="mist sm">Minutes this year</span><b data-count="${DB.num(me.minutes)}">0</b><span class="up">Top 2% of listeners · See Rewind</span></a><a class="kpi" href="#/liked"><span class="mist sm">Liked songs</span><b>${DB.S.liked.length}</b><span class="mist sm">Open Liked Songs</span></a><a class="kpi" href="#/badges"><span class="mist sm">Badges</span><b>${earned.length} / ${DB.D.badges.length}</b><span class="mist sm">View all</span></a><a class="kpi" href="#/leaderboard"><span class="mist sm">Leaderboard</span><b>#14</b><span class="up">▲ 3 this week</span></a></div>
         ${U.shead("Your playlists", "#/library?f=playlists")}${U.cards(mine.map((p) => U.tile("playlist", p)))}
         ${U.shead("Top artists this month", "#/artists")}${U.cards(DB.S.followArtists.map((id) => DB.ar[id]).map((a) => U.tile("artist", a)))}
         ${U.shead("Badges", "#/badges")}<div class="badges" data-reveal>${earned.map((b) => `<button class="bdg" data-act="badge" data-id="${b.id}"><span class="medal">${ic(b.icon, 34)}</span><b>${esc(b.name)}</b><span class="mist sm">${b.date}</span></button>`).join("")}</div>
-        <div class="grid g2" style="margin-top:22px"><a class="box row gap" href="#/dashboard"><span class="rb">${ic("chart", 18)}</span><div class="f"><b>Artist dashboard</b><div class="mist sm">Preview the creator tools</div></div>${ic("chevr", 16)}</a><a class="box row gap" href="#/subscription"><span class="rb">${ic("card", 18)}</span><div class="f"><b>${esc(plan.name)} plan</b><div class="mist sm">Manage subscription</div></div>${ic("chevr", 16)}</a></div>`);
+        <div style="margin-top:22px"><a class="box row gap" href="#/dashboard"><span class="rb">${ic("chart", 18)}</span><div class="f"><b>Artist dashboard</b><div class="mist sm">Preview the creator tools</div></div>${ic("chevr", 16)}</a></div>`);
     },
     after: (v) => { const s = DB.$(".sb>svg.art", v); if (s) s.style.cssText = "width:120px;height:120px;border-radius:50%;border:3px solid var(--red)"; }
   });
@@ -3021,7 +2994,6 @@ window.DOTBEAT_DATA = /*DATA-START*/{
       ${row("Password", "Last changed 3 months ago", `<a class="btn o sm" href="#/forgot">Change password</a>`)}
       ${row("Language", "Used across the app", `<div class="in" style="margin:0;width:180px;height:42px"><select aria-label="Language" onchange="DB.S.settings.language=this.value;DB.save();DB.toast('Language saved')">${["English", "Français", "Yorùbá", "Español", "Português"].map((l) => `<option ${S().language === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sm">Save changes</button></div></form></div>
-      <div class="box" style="margin-top:16px"><h2>Plan</h2>${row(DB.D.plans.find((p) => p.id === DB.S.plan).name, "Manage billing, payment method and receipts", `<a class="btn sm" href="#/subscription">Manage</a>`)}</div>
       <div class="box" style="margin-top:16px"><h2>Session</h2>${row("Log out", "Log out of DotBeat on this device", `<button class="btn o sm" data-act="logout">${ic("out", 15)}Log out</button>`)}${row("Close account", "Permanently delete your account and data", `<a class="btn o sm" href="#/help">Contact support</a>`)}</div>`; },
     privacy: () => `<div class="box"><h2>Privacy</h2>
       ${row("Private session", "Hide what you're playing from followers for this session", tog("privateSession", "Private session"))}
@@ -3082,21 +3054,6 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   };
   DB.page("settings", settingsPage);
   DB.page("settings/:section", settingsPage);
-
-  /* ---------- Subscription / Billing ---------- */
-  DB.page("subscription", {
-    title: "Subscription", nav: "",
-    render: () => {
-      const cur = DB.D.plans.find((p) => p.id === DB.S.plan);
-      const inv = [["Dec 1, 2026", cur.price], ["Nov 1, 2026", cur.price], ["Oct 1, 2026", cur.price]];
-      return U.wrap(`<h1>Subscription</h1><p class="mist">You're on <b style="color:var(--tx)">${esc(cur.name)}</b>${cur.price ? ` · $${cur.price}/month · renews Jan 1, 2027` : " · ad-supported"}</p>
-        <div class="plans" style="margin-top:20px" data-reveal>${DB.D.plans.map((p) => `<div class="plan ${p.id === DB.S.plan ? "on" : ""}"><div class="row jb"><b style="font-size:18px">${esc(p.name)}</b>${p.id === DB.S.plan ? `<span class="chip red">Current</span>` : p.id === "premium" ? `<span class="chip">Popular</span>` : ""}</div><div><b style="font-size:28px">$${p.price}</b><span class="mist">/month</span></div><ul>${p.features.map((f) => `<li>${ic("ok", 14)}${esc(f)}</li>`).join("")}</ul>${p.id === DB.S.plan ? `<button class="btn o block" disabled>Your plan</button>` : `<button class="btn block ${p.price < cur.price ? "o" : ""}" data-act="plan" data-id="${p.id}">${p.price > cur.price ? "Upgrade" : p.price === 0 ? "Downgrade" : "Switch"}</button>`}</div>`).join("")}</div>
-        <div class="two" style="margin-top:24px">
-          <div class="box"><h2 style="margin-bottom:6px">Payment method</h2><div class="setrow"><div class="row gap">${ic("card", 22)}<div><b>Visa •••• 4242</b><div class="mist sm">Expires 08/28</div></div></div><button class="btn o sm" data-act="edit-card">Update</button></div><div class="setrow"><span class="mist">Next payment</span><b>${cur.price ? `$${cur.price} on Jan 1, 2027` : "None"}</b></div></div>
-          <div class="box"><h2 style="margin-bottom:6px">Billing history</h2>${cur.price ? inv.map(([d, a]) => `<div class="setrow"><div><b>${d}</b><div class="mist sm">${esc(cur.name)} · Paid</div></div><button class="btn o sm" data-act="invoice" data-d="${d}" data-a="${a}">${ic("file", 14)}Receipt</button></div>`).join("") : `<p class="mist">No payments yet.</p>`}</div></div>
-        <p class="mist sm" style="margin-top:16px">Questions about billing? <a class="see" href="#/help">Visit Help</a> · <a class="see" href="#/terms">Subscription terms</a></p>`, { crumbs: [["Profile", "#/profile"], ["Subscription"]] });
-    }
-  });
 })();
 
 </script>
@@ -3188,7 +3145,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
     title: "Help & support", nav: "",
     render: (p, q) => {
       const term = (q.q || "").toLowerCase(), faqs = DB.D.faqs.filter(([qq, a]) => !term || qq.toLowerCase().includes(term) || a.toLowerCase().includes(term));
-      const topics = [["Account & login", "user", "#/settings/account"], ["Billing & plans", "card", "#/subscription"], ["Playback issues", "headph", "#/settings/playback"], ["Downloads & offline", "dl", "#/downloads"], ["Privacy & safety", "shield", "#/settings/privacy"], ["Motion & accessibility", "motion", "#/settings/motion"]];
+      const topics = [["Account & login", "user", "#/settings/account"], ["Playback issues", "headph", "#/settings/playback"], ["Downloads & offline", "dl", "#/downloads"], ["Privacy & safety", "shield", "#/settings/privacy"], ["Motion & accessibility", "motion", "#/settings/motion"]];
       return pub(`<div class="hero" style="background:linear-gradient(110deg,#4a1219,#1a1f4d)"><h2>How can we help?</h2><form class="in" style="max-width:520px;margin-top:14px" onsubmit="event.preventDefault();DB.go('#/help?q='+encodeURIComponent(this.q.value))">${ic("search", 18)}<input name="q" value="${esc(q.q || "")}" placeholder="Search help articles" aria-label="Search help"></form></div>
         <h2 style="margin-bottom:12px">Popular topics</h2><div class="grid g3" data-reveal>${topics.map(([t, i, h]) => `<a class="folder" href="${DB.S.session ? h : "#/login"}"><span class="fi" style="background:var(--red)">${ic(i, 22)}</span><b class="f">${t}</b>${ic("chevr", 16)}</a>`).join("")}</div>
         ${U.shead(term ? `Results for “${esc(q.q)}”` : "Frequently asked questions")}<div>${faqs.map(([qq, a], i) => `<details class="faq" ${i === 0 ? "open" : ""}><summary>${esc(qq)}${ic("chev", 18)}</summary><p>${esc(a)}</p></details>`).join("") || `<p class="mist">No articles found. <a class="see" href="#/help">Clear search</a> or contact us below.</p>`}</div>
@@ -3199,7 +3156,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   DB.page("about", pubDef({
     title: "About", nav: "",
     render: () => pub(`<div class="hero reactive" style="min-height:260px">${U.ambient("aurora")}<span class="tag">${ic("spark", 14)} OUR FIRST PROJECT</span><h2>Music for every moment.</h2><p style="color:#ffffffcc;max-width:520px">DotBeat is a music streaming platform for listening, discovering and sharing music together.</p><img src="data:image/png;base64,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" alt="" style="position:absolute;right:50px;top:50%;width:150px;margin-top:-75px"></div>
-      <div class="stats" data-reveal><div class="kpi"><b data-count="80M">0</b><span class="mist sm">songs</span></div><div class="kpi"><b data-count="11">0</b><span class="mist sm">featured artists</span></div><div class="kpi"><b data-count="4">0</b><span class="mist sm">plans</span></div><div class="kpi"><b data-count="55">0</b><span class="mist sm">pages</span></div></div>
+      <div class="stats" data-reveal><div class="kpi"><b data-count="80M">0</b><span class="mist sm">songs</span></div><div class="kpi"><b data-count="11">0</b><span class="mist sm">featured artists</span></div><div class="kpi"><b>Free</b><span class="mist sm">for everyone</span></div><div class="kpi"><b data-count="54">0</b><span class="mist sm">pages</span></div></div>
       <div class="prose"><h2>What we're building</h2><p>A home for music that feels alive: synced lyrics, listening rooms with friends, challenges and a yearly Rewind, plus tools for artists to understand their fans.</p>
       <h2>The team</h2><p>Frontend & UI, Backend, Database and Architecture teams working together.</p>
       <h2>Accessibility</h2><p>Every animation in DotBeat can be reduced or turned off in <a class="see" href="${DB.S.session ? "#/settings/motion" : "#/login"}">Motion & accessibility</a>. We respect your device's reduced-motion setting by default.</p>
@@ -3207,7 +3164,7 @@ window.DOTBEAT_DATA = /*DATA-START*/{
   }));
 
   const legal = (title, sections) => pub(`<h1>${title}</h1><p class="mist">Last updated December 1, 2026</p><div class="prose">${sections.map(([h, t]) => `<h2>${h}</h2><p>${t}</p>`).join("")}<p style="margin-top:24px"><a class="see" href="#/help">Questions? Contact support</a></p></div>`, [[title]]);
-  DB.page("terms", pubDef({ title: "Terms of use", render: () => legal("Terms of use", [["1. Using DotBeat", "You must be at least 13 years old to use DotBeat. Keep your login details safe; you're responsible for activity on your account."], ["2. Your content", "Playlists, comments and messages you create remain yours. You give DotBeat permission to display them as needed to run the service."], ["3. Subscriptions", "Paid plans renew monthly until cancelled. You can cancel anytime in Subscription; you keep access until the end of the billing period."], ["4. Acceptable use", "Don't copy, redistribute or circumvent protections on music. Be respectful in rooms, comments and messages."], ["5. Changes", "We'll let you know before making material changes to these terms."]]) }));
+  DB.page("terms", pubDef({ title: "Terms of use", render: () => legal("Terms of use", [["1. Using DotBeat", "You must be at least 13 years old to use DotBeat. Keep your login details safe; you're responsible for activity on your account."], ["2. Your content", "Playlists, comments and messages you create remain yours. You give DotBeat permission to display them as needed to run the service."], ["3. Acceptable use", "Don't copy, redistribute or circumvent protections on music. Be respectful in rooms, comments and messages."], ["4. Changes", "We'll let you know before making material changes to these terms."]]) }));
   DB.page("privacy", pubDef({ title: "Privacy policy", render: () => legal("Privacy policy", [["What we collect", "Account details, what you play, like and follow, and basic device information to make playback work."], ["How we use it", "To run DotBeat, personalise recommendations like For You and Rewind, and keep the service safe."], ["Your controls", "Use a private session, hide your activity, or make playlists private in Settings → Privacy. You can download or delete your data at any time."], ["Sharing", "We never sell your personal data. Artists see aggregated, anonymous listener insights only."], ["Contact", "Reach our privacy team through Help & support."]]) }));
 
   DB.page("offline", pubDef({

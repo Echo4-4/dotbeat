@@ -53,13 +53,14 @@
       if (def.bare) {
         app.innerHTML = `<div id="bare" class="${def.cls || ""}"><div id="view">${html}</div></div>`;
       } else {
-        const rail = def.rail || DB.S.collapsed;
+        const rail = def.rail || DB.S.collapsed, sideTop = DB.$("#side")?.scrollTop || 0;
         app.innerHTML = `<div id="shell" class="${rail ? "rail" : ""} ${def.right ? "has-right" : ""} ${def.cls || ""}">
           ${DB.side(def)}
           <main id="main" tabindex="-1"><div id="scrollprog"></div><div id="view">${html}</div></main>
           ${def.right ? DB.rpanel() : ""}
           ${DB.playerHTML()}
         </div>${DB.mobileChrome(def)}`;
+        DB.$("#side").scrollTop = sideTop;
       }
       const view = DB.$("#view"), main = DB.$("#main") || app;
       if (def.after) try { def.after(view, params, q); } catch (err) { console.error(err); }
@@ -170,7 +171,7 @@
     const prev = DB.trail.slice().reverse().find((h) => !playerPage.test(h));
     DB.go(prev || "#/home");
   };
-  A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.render({ keepScroll: true, silent: true }); };
+  A.collapse = () => { DB.S.collapsed = !DB.S.collapsed; DB.save(); DB.$("#side").scrollTop = 0; DB.render({ keepScroll: true, silent: true }); };
   A.drawer = (el) => { const open = document.body.classList.toggle("drawer-open"); el.setAttribute("aria-expanded", open); DB.$("#drawer").setAttribute("aria-hidden", !open); };
   /* ---------- Accounts (see js/api.js) ---------- */
   const firstName = () => esc(DB.me().name.split(" ")[0]);
@@ -233,7 +234,7 @@
   /* menus & sheets */
   A["user-menu"] = (el) => {
     const r = el.getBoundingClientRect();
-    DB.modal(`<div class="menu">${[["profile", "user", "Profile"], ["settings", "gear", "Settings"], ["settings/motion", "motion", "Motion & accessibility"], ["subscription", "card", "Subscription"], ["notifications", "bell", "Notifications"], ["help", "help", "Help & support"], ["about", "info", "About DotBeat"]].map(([h, i, l]) => `<a href="#/${h}" data-act="close-modal">${ic(i, 17)}${l}</a>`).join("")}<hr><button data-act="logout">${ic("out", 17)}Log out</button></div>`, "pop");
+    DB.modal(`<div class="menu">${[["profile", "user", "Profile"], ["settings", "gear", "Settings"], ["settings/motion", "motion", "Motion & accessibility"], ["notifications", "bell", "Notifications"], ["help", "help", "Help & support"], ["about", "info", "About DotBeat"]].map(([h, i, l]) => `<a href="#/${h}" data-act="close-modal">${ic(i, 17)}${l}</a>`).join("")}<hr><button data-act="logout">${ic("out", 17)}Log out</button></div>`, "pop");
     const s = DB.$("#modal .sheet"); s.style.top = r.bottom + 8 + "px"; s.style.right = Math.max(12, innerWidth - r.right) + "px";
   };
   A["track-menu"] = (el) => {
@@ -305,15 +306,6 @@
   A["preview-motion"] = () => { DB.confetti(); DB.toast("Preview: this is how milestone celebrations look"); };
   A["reset-data"] = () => { const { user, demo } = DB.S; DB.reset(); Object.assign(DB.S, { session: true, user, demo }); DB.save(); DB.applyMotion(); DB.applyTheme(); DB.toast("Demo data reset"); DB.render({ force: true }); };
 
-  /* subscription */
-  A.plan = (el) => {
-    const p = DB.D.plans.find((x) => x.id === el.dataset.id);
-    DB.modal(`<h2>Switch to ${esc(p.name)}?</h2><p class="mist">${p.price ? `$${p.price}/month, billed monthly. Cancel anytime.` : "You'll lose offline downloads and ad-free listening at the end of your billing period."}</p><div class="row gap" style="justify-content:flex-end;margin-top:18px"><button class="btn o" data-act="close-modal">Not now</button><button class="btn" data-act="plan-ok" data-id="${p.id}">Confirm</button></div>`);
-  };
-  A["plan-ok"] = (el) => { DB.S.plan = el.dataset.id; DB.save(); DB.closeModal(); if (el.dataset.id !== "free") DB.confetti(); DB.toast("Plan updated"); DB.render({ keepScroll: true, silent: true }); };
-  A["edit-card"] = () => DB.modal(`<h2>Update payment method</h2><form data-form="card"><label class="lbl">Card number<div class="in">${ic("card", 18)}<input required inputmode="numeric" pattern="[0-9 ]{12,19}" placeholder="4242 4242 4242 4242"></div></label><div class="row gap"><label class="lbl f">Expiry<div class="in"><input required placeholder="MM/YY" pattern="[0-9]{2}/[0-9]{2}"></div></label><label class="lbl f">CVC<div class="in"><input required inputmode="numeric" pattern="[0-9]{3,4}" placeholder="123"></div></label></div><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">Save card</button></div></form>`);
-  A.invoice = (el) => DB.modal(`<h2>Receipt · ${esc(el.dataset.d)}</h2><div class="box"><div class="row jb"><span>DotBeat ${esc(DB.D.plans.find((p) => p.id === DB.S.plan).name)}</span><b>$${el.dataset.a}</b></div><div class="row jb mist sm" style="margin-top:8px"><span>Visa •••• 4242</span><span>Paid</span></div></div><div class="row gap" style="justify-content:flex-end;margin-top:16px"><button class="btn o" data-act="close-modal">Close</button><button class="btn" data-act="print">${ic("dl", 16)}Download PDF</button></div>`);
-  A.print = () => { DB.closeModal(); window.print(); };
 
   /* commerce & events */
   A.cart = (el) => { DB.S.cart.push(el.dataset.id); DB.save(); DB.pop(el); DB.toast(`Added to cart (${DB.S.cart.length})`, "#/merch?view=cart", "View cart"); DB.render({ keepScroll: true, silent: true }); };
@@ -340,7 +332,7 @@
   /* creator */
   A.upload = () => DB.modal(`<h2>Upload a release</h2><form data-form="upload"><label class="lbl">Title<div class="in"><input name="t" required placeholder="Song or album title"></div></label><label class="drop">${ic("upload", 30)}<b>Drop audio files here</b><span class="mist sm">WAV, FLAC or MP3 · up to 2 GB</span><input type="file" accept="audio/*" multiple></label><div class="meter hide" data-up><i></i></div><div class="row gap" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("upload", 16)}Upload</button></div></form>`);
   A.retry = (el) => { el.innerHTML = `<span class="spin"></span> Checking…`; setTimeout(() => { if (navigator.onLine) { DB.toast("You're back online"); DB.go("#/home"); } else { el.innerHTML = `${ic("refresh", 16)}Try again`; DB.toast("Still offline — your downloads still play"); } }, 900); };
-  A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account & billing</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
+  A.contact = () => DB.modal(`<h2>Contact support</h2><form data-form="contact"><label class="lbl">Topic<div class="in"><select name="topic" aria-label="Topic"><option>Playback</option><option>Account</option><option>Report a problem</option><option>Something else</option></select></div></label><label class="lbl">Message<textarea class="ta" required minlength="10" placeholder="Tell us what happened…"></textarea></label><div class="row gap" style="justify-content:flex-end"><button type="button" class="btn o" data-act="close-modal">Cancel</button><button class="btn">${ic("send", 16)}Send</button></div></form>`);
   A.chat = () => DB.modal(`<h2>Live chat</h2><div class="chatlog"><div class="bub them">Hi ${firstName()} 👋 I'm Dot, DotBeat's support assistant. What can I help with?</div></div><form data-form="support-chat" class="row gap"><div class="in f" style="flex:1;margin:0"><input name="m" required placeholder="Type a message" autocomplete="off"></div><button class="btn" aria-label="Send">${ic("send", 16)}</button></form>`);
   A.lyricsfollow = (el) => { const b = DB.$("[data-lyrics]"); if (!b) return DB.toast("No synced lyrics for this song"); b.dataset.follow = b.dataset.follow === "off" ? "on" : "off"; el.classList.toggle("on", b.dataset.follow !== "off"); };
   A["np-mode"] = (el) => { DB.S.npMode = el.dataset.m; DB.save(); DB.render({ keepScroll: true, silent: true }); };
@@ -358,7 +350,6 @@
     if (first) { DB.confetti(); DB.toast("Your first playlist! 🎉"); } else DB.toast(`Created <b>${esc(p.title)}</b>`);
     DB.go("#/playlist/" + p.id);
   };
-  F.card = () => { DB.closeModal(); DB.toast("Card updated"); };
   F.tickets = (f) => { const n = f.querySelector("input:checked").value, ev = DB.ev[f.dataset.id]; DB.modal(`<div class="empty">${ic("tix", 40)}<h2>You're going!</h2><p class="mist">${n} × ${esc(ev.title)} · ${DB.date(ev.date)}<br>Tickets are in your email and in Events.</p><a class="btn" href="#/events" data-act="close-modal">See my events</a></div>`); if (!DB.has("reminders", ev.id)) DB.toggle("reminders", ev.id); DB.confetti(); };
   F.upload = (f) => { const m = f.querySelector("[data-up]"); m.classList.remove("hide"); const i = m.querySelector("i"); let p = 0; const t = setInterval(() => { p += 8 + Math.random() * 14; i.style.width = Math.min(100, p) + "%"; if (p >= 100) { clearInterval(t); DB.closeModal(); DB.toast(`Uploaded <b>${esc(f.t.value)}</b> — it'll go live after review`); } }, 160); };
   F.contact = () => { DB.closeModal(); DB.toast("Thanks — we'll reply by email within 24 hours"); };
@@ -369,7 +360,7 @@
   F.profile = (f) => { DB.D.user.name = f.name.value.trim() || DB.D.user.name; DB.D.user.bio = f.bio.value.trim(); DB.D.user.city = f.city.value.trim(); DB.closeModal(); DB.toast("Profile updated"); DB.render({ keepScroll: true, silent: true }); };
   F.account = (f) => { DB.D.user.email = f.email.value.trim(); DB.toast("Account details saved"); };
   F["people-search"] = (f) => DB.go("#/people?q=" + encodeURIComponent(f.q.value.trim()));
-  F.newsletter = (f) => { f.innerHTML = `<p class="b">${ic("ok", 16)} You're subscribed.</p>`; };
+  F.newsletter = (f) => { f.innerHTML = `<p class="b">${ic("ok", 16)} You're on the list.</p>`; };
 
   /* ---------- Event delegation ---------- */
   document.addEventListener("click", (e) => {

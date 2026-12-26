@@ -67,7 +67,7 @@ js/
 | Area | Routes |
 | --- | --- |
 | Core | `login` `signup` `forgot` `verify?token=` `reset?token=` `home` `playlist/:id` `artist/:id` `library` `social` `social/following` `queue` |
-| Account & settings | `profile` `settings/(account, privacy, playback, notifications, appearance, motion, data)` `notifications` `subscription` |
+| Account & settings | `profile` `settings/(account, privacy, playback, notifications, appearance, motion, data)` `notifications` |
 | Discovery | `search?q=` `genre/:id` `explore` `charts` `new` `foryou` |
 | Playback | `now` (artwork, visualizer, lyrics, up next) `lyrics` `lyrics/:id` (synced) `radio` `radio/:id` `radio?seed=:artist` |
 | Social | `activity` `room` (synced listening + chat) `comments/:trackId` `people` `user/:id` `messages` `messages/:id` |
