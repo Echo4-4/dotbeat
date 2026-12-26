@@ -2,6 +2,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { auth } from './auth';
+import { catalogue } from './catalogue';
 import { ApiError } from './errors';
 
 export const app = express();
@@ -18,6 +19,13 @@ for (const p of ['register', 'login', 'forgot-password', 'reset-password', 'rese
   app.use(`/api/v1/auth/${p}`, limiter);
 }
 app.use('/api/v1/auth', auth);
+
+const browseLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' } },
+});
+app.use(['/api/v1/artists', '/api/v1/songs'], browseLimiter);
+app.use('/api/v1', catalogue);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ApiError) {

@@ -34,3 +34,11 @@
 - Supabase's own rate limits see this server's address for every user; check them under load.
 - The rate limit here is in memory, so use a shared store if running more than one server.
 - An access token stays valid for direct database calls until it expires, even after logout.
+
+## Catalogue (no sign-in needed)
+
+- `GET /api/v1/artists`, `GET /api/v1/artists/:id`
+- `GET /api/v1/songs` (optional `artistId`), `GET /api/v1/songs/:id`
+
+Lists take `limit` (default 20, max 50) and `cursor`, and return `{ items, nextCursor }`.
+`duration` is in seconds; `durationText` is the readable form (`3:42`, `1:02:05`).
