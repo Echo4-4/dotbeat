@@ -20,7 +20,6 @@ const oneOf = (...allowed: string[]) => (v: unknown) => (typeof v === 'string' &
 const bool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
 const handle = (v: unknown) => (typeof v === 'string' && /^[a-z0-9_]{3,20}$/.test(v.toLowerCase()) ? v.toLowerCase() : undefined);
 
-// plan is deliberately missing: it can be read but never changed here.
 const PROFILE: Fields = {
   displayName: ['display_name', text(1, 40)],
   handle: ['handle', handle],
@@ -49,7 +48,7 @@ const SETTINGS: Fields = {
   notifyEmail: ['notify_email', bool],
 };
 
-// Builds the database update. Anything not listed, including plan and userId, is rejected.
+// Builds the database update. Anything not listed, including userId, is rejected.
 function changes(body: unknown, fields: Fields) {
   if (typeof body !== 'object' || body === null || Array.isArray(body) || Object.keys(body).length === 0) {
     fail(400, 'VALIDATION_FAILED', 'Send at least one field to change.');
@@ -68,10 +67,10 @@ function changes(body: unknown, fields: Fields) {
 type Row = Record<string, unknown>;
 type Me = { user: User; token: string; db: SupabaseClient };
 
-const columns = (fields: Fields, extra: string[] = []) => [...Object.values(fields).map(([c]) => c), ...extra].join(',');
+const columns = (fields: Fields) => Object.values(fields).map(([c]) => c).join(',');
 
-const toJson = (row: Row, fields: Fields, extra: Fields = {}) =>
-  Object.fromEntries(Object.entries({ ...fields, ...extra }).map(([key, [column]]) => [key, row[column] ?? null]));
+const toJson = (row: Row, fields: Fields) =>
+  Object.fromEntries(Object.entries(fields).map(([key, [column]]) => [key, row[column] ?? null]));
 
 // Reads or updates the user's own row. If the row is missing, creates it and tries once more.
 async function ownRow(me: Me, table: string, select: string, update?: Row): Promise<Row> {
@@ -94,12 +93,10 @@ async function ownRow(me: Me, table: string, select: string, update?: Row): Prom
   return row;
 }
 
-const PLAN: Fields = { plan: ['plan', () => undefined] }; // read only
-
 async function profileRoute(req: Request, update: boolean) {
   const me = await requireUser(req);
   const patch = update ? changes(req.body, PROFILE) : undefined;
-  return toJson(await ownRow(me, 'profiles', columns(PROFILE, ['plan']), patch), PROFILE, PLAN);
+  return toJson(await ownRow(me, 'profiles', columns(PROFILE), patch), PROFILE);
 }
 
 async function settingsRoute(req: Request, update: boolean) {

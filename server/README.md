@@ -51,5 +51,5 @@ Takes `limit` and `cursor`, and returns `{ items, nextCursor }`.
 
 ## Profile and settings (sign-in required)
 
-- `GET` and `PATCH /api/v1/me/profile`: displayName, handle, city, bio, avatarColor. `plan` is read only.
+- `GET` and `PATCH /api/v1/me/profile`: displayName, handle, city, bio, avatarColor.
 - `GET` and `PATCH /api/v1/me/settings`: send only the settings to change.

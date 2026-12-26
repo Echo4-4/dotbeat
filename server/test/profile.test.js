@@ -3,15 +3,17 @@ const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
 
-const profileRow = { display_name: 'New Name', handle: 'ada', city: null, bio: '', avatar_color: null, plan: 'free' };
+const profileRow = { display_name: 'New Name', handle: 'ada', city: null, bio: '', avatar_color: null };
 const settingsRow = { theme: 'dark', audio_quality: 'high', crossfade: 4, data_saver: false };
 let blocked = false;
 const writes = [];
+const selects = [];
 const fake = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
     const url = new URL(req.url, 'http://x');
+    if (url.searchParams.has('select')) selects.push(url.searchParams.get('select'));
     const send = (s, j) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)); };
     if (url.pathname === '/auth/v1/user') {
       return send(200, { id: 'u1', email: 'a@x.com', email_confirmed_at: 'now', user_metadata: { display_name: 'Old Name' } });
@@ -59,10 +61,11 @@ test('all four routes need sign-in', async () => {
     }
   }
 });
-test('GET profile returns camelCase and the plan', async () => {
+test('GET profile returns camelCase and never asks for plan', async () => {
   const r = await call('GET', 'me/profile');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.profile, { displayName: 'New Name', handle: 'ada', city: null, bio: '', avatarColor: null, plan: 'free' });
+  assert.deepEqual(r.body.profile, { displayName: 'New Name', handle: 'ada', city: null, bio: '', avatarColor: null });
+  assert.ok(!selects.some((s) => s.includes('plan')));
 });
 test('PATCH profile updates only your own row', async () => {
   const r = await call('PATCH', 'me/profile', { displayName: '  Ada L  ', handle: 'Ada_1' });
